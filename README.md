@@ -7,7 +7,7 @@ Suppliers get paid on proven delivery; manufacturers pay only for what arrived a
 | | |
 |---|---|
 | **Live demo** | https://solchain-b2b.vercel.app (English by default; **TR / EN** switch in the top bar) |
-| **Demo video** | [link] |
+| **Demo video** | https://youtu.be/U_nMfr8iKzg (1:56, English subtitles) |
 | **Program ID (devnet)** | `BTrjCZYnK6cQYCc6NoBWyvkgCNr777wFBY7NSs2sm6tj` · [Explorer](https://explorer.solana.com/address/BTrjCZYnK6cQYCc6NoBWyvkgCNr777wFBY7NSs2sm6tj?cluster=devnet) |
 | **Program source** | [`programs/solchain-proof/src/lib.rs`](programs/solchain-proof/src/lib.rs) |
 | **Example transaction** | [`record_step` signed with Phantom from the live demo](https://explorer.solana.com/tx/4i4wzQ8ribtuMSWXYjQF7wUKAaaqPuJVQyteLizCxmidUfnefpYatUHPdEzjfqyMs5X1KAjr85qLgyLDSV74AxGF?cluster=devnet) |
