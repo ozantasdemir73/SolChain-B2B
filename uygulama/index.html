@@ -1292,7 +1292,10 @@ var D={
   cst:{ok:'OK',missing:'Missing',pending:'Pending check',expired:'Expired',too_old:'Not recent enough'},reqd:'Required',rec:'Recommended',maxAge:function(n){return 'issued in the last '+n+' days'},
   saveSector:'Save sector',score:function(a,b){return a+' of '+b+' required documents OK'},
   sups:'My suppliers',supsSub:'Invite a supplier by email. When they sign up with that email and accept, you see their verified documents and compliance status. You never see their files.',
-  inv:'Supplier email',invite:'Invite',invited:function(e){return 'Invitation saved. Ask your supplier to sign up at '+location.origin+location.pathname+' with '+e+', then accept it from the Account window.'},
+  inv:'Supplier email',invite:'Invite',invited:function(e){return 'Invitation saved. Your email app opens with a ready message to '+e+'; just press Send. If it does not open, use "Send invitation email" in the list.'},
+  mSend:'Send invitation email',mCopy:'Copy message',mCopied:'Message copied. Paste it into an email to your supplier.',
+  mSubj:function(n){return n+' invites you to SolChain B2B'},
+  mBody:function(n,u,e){return 'Hello,\n\n'+n+' would like to work with you on SolChain B2B, a platform for verified supplier documents and order records.\n\n1. Open '+u+'\n2. Click "Sign in", then "Create account", using this email address: '+e+'\n3. Confirm your email and sign in. Choose "Supplier" as company type and pick your sector.\n4. Open "Invitations and buyers" and click "Accept".\n5. Upload the documents listed under "Compliance".\n\nThank you,\n'+n},
   lst:{invited:'Invited',active:'Connected',ended:'Ended'},end:'Remove',view:'Compliance',noSups:'No suppliers yet.',
   buyers:'Invitations and buyers',buyersSub:'Manufacturers that invited you. Accepting shares your verified documents and compliance status with them (never the files).',accept:'Accept',noBuyers:'No invitations yet.',ownCo:'Our company',chainLbl:'Sign steps with my own Solana wallet (Phantom, devnet). Advanced; customers do not need this.',issuer:'Issued by',no:'Document number',barcode:'e-Devlet barcode (if any)',issued:'Issue date',until:'Valid until',file:'File (PDF, PNG or JPG, max 10 MB)',upload:'Upload',
   open:'Open file',daysLeft:function(n){return n<0?'expired '+(-n)+' days ago':n+' days left'},own:'Own',
@@ -1312,7 +1315,10 @@ var D={
   cst:{ok:'Tamam',missing:'Eksik',pending:'Kontrol bekliyor',expired:'Süresi doldu',too_old:'Güncel değil'},reqd:'Zorunlu',rec:'Önerilen',maxAge:function(n){return 'son '+n+' gün içinde alınmış'},
   saveSector:'Sektörü kaydet',score:function(a,b){return b+' zorunlu belgeden '+a+' tamam'},
   sups:'Tedarikçilerim',supsSub:'Tedarikçinizi e-postasıyla davet edin. O e-postayla kaydolup daveti kabul edince doğrulanmış belgelerini ve uyum durumunu görürsünüz. Dosyalarını göremezsiniz.',
-  inv:'Tedarikçi e-postası',invite:'Davet et',invited:function(e){return 'Davet kaydedildi. Tedarikçinizden '+location.origin+location.pathname+' adresinde '+e+' ile kaydolmasını ve Hesap penceresinden daveti kabul etmesini isteyin.'},
+  inv:'Tedarikçi e-postası',invite:'Davet et',invited:function(e){return 'Davet kaydedildi. E-posta programınız '+e+' adresine hazır bir mesajla açılıyor; sadece Gönder’e basın. Açılmazsa listedeki "Davet e-postasını gönder"i kullanın.'},
+  mSend:'Davet e-postasını gönder',mCopy:'Mesajı kopyala',mCopied:'Mesaj kopyalandı. Tedarikçinize göndereceğiniz e-postaya yapıştırın.',
+  mSubj:function(n){return n+' sizi SolChain B2B’ye davet ediyor'},
+  mBody:function(n,u,e){return 'Merhaba,\n\n'+n+' sizinle SolChain B2B üzerinden çalışmak istiyor. SolChain B2B, doğrulanmış tedarikçi belgeleri ve sipariş kayıtları için bir platformdur.\n\n1. '+u+' adresini açın.\n2. "Giriş yap" ve ardından "Hesap oluştur"a tıklayın. Bu e-posta adresini kullanın: '+e+'\n3. E-postanızı onaylayıp giriş yapın. Şirket türü olarak "Tedarikçi"yi ve sektörünüzü seçin.\n4. "Davetler ve alıcılar" bölümünü açıp "Kabul et"e tıklayın.\n5. "Belge uyumu" altında listelenen belgeleri yükleyin.\n\nTeşekkürler,\n'+n},
   lst:{invited:'Davet edildi',active:'Bağlı',ended:'Sonlandı'},end:'Kaldır',view:'Uyum',noSups:'Henüz tedarikçi yok.',
   buyers:'Davetler ve alıcılar',buyersSub:'Sizi davet eden üreticiler. Kabul ederseniz doğrulanmış belgeleriniz ve uyum durumunuz onlarla paylaşılır (dosyalar asla paylaşılmaz).',accept:'Kabul et',noBuyers:'Henüz davet yok.',ownCo:'Kendi şirketimiz',chainLbl:'Adımları kendi Solana cüzdanımla imzala (Phantom, devnet). İleri seviye; müşterilerin buna ihtiyacı yok.',issuer:'Veren kurum',no:'Belge numarası',barcode:'e-Devlet barkodu (varsa)',issued:'Veriliş tarihi',until:'Geçerlilik sonu',file:'Dosya (PDF, PNG veya JPG, en fazla 10 MB)',upload:'Yükle',
   open:'Dosyayı aç',daysLeft:function(n){return n<0?(-n)+' gün önce doldu':n+' gün kaldı'},own:'Kendi',
@@ -1530,14 +1536,18 @@ function suppliersWin(){
     '<div id="dbSL" class="sm" style="margin-top:12px">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=open;
   document.getElementById('dbIv').onsubmit=function(e){e.preventDefault();var em=v('dbIe');if(!em)return msg(T.need);busy(true);
-    db.rpc('invite_supplier',{p_email:em}).then(function(r){busy(false);if(r.error)return msg(r.error.message);document.getElementById('dbIe').value='';msg(D.invited(em),true);loadLinks()})};
+    db.rpc('invite_supplier',{p_email:em}).then(function(r){busy(false);if(r.error)return msg(r.error.message);document.getElementById('dbIe').value='';msg(D.invited(em),true);loadLinks();location.href=mailto(em)})};
   loadLinks()}
+function mailto(em){return 'mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(D.mSubj(company.name))+'&body='+encodeURIComponent(D.mBody(company.name,location.origin+location.pathname,em))}
 function loadLinks(){
   db.from('supplier_links').select('id,status,invited_email,created_at,supplier_company_id,supplier:companies!supplier_links_supplier_company_id_fkey(name,sector)').eq('buyer_company_id',company.id).neq('status','ended').order('created_at',{ascending:false}).then(function(r){
     var box=document.getElementById('dbSL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     if(!r.data.length){box.textContent=D.noSups;return}
     box.className='';box.innerHTML='<table><tbody>'+r.data.map(function(x){return '<tr><td><b>'+esc(x.supplier&&x.supplier.name?x.supplier.name:x.invited_email)+'</b><br><span class="sm">'+esc(x.invited_email)+'</span></td><td><span class="pl '+(x.status==='active'?'verified':'pending')+'">'+esc(D.lst[x.status])+'</span></td><td style="text-align:right;white-space:nowrap">'+
-      (x.status==='active'?'<button class="lnk" type="button" data-cv="'+x.supplier_company_id+'" data-cn="'+esc(x.supplier&&x.supplier.name||'')+'">'+D.view+'</button> · ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+      (x.status==='active'?'<button class="lnk" type="button" data-cv="'+x.supplier_company_id+'" data-cn="'+esc(x.supplier&&x.supplier.name||'')+'">'+D.view+'</button> · ':'')+
+      (x.status==='invited'?'<a href="'+esc(mailto(x.invited_email))+'">'+D.mSend+'</a> · <button class="lnk" type="button" data-cp="'+esc(x.invited_email)+'">'+D.mCopy+'</button> · ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-cp]').forEach(function(b){b.onclick=function(){var t=D.mSubj(company.name)+'\n\n'+D.mBody(company.name,location.origin+location.pathname,b.dataset.cp);
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){msg(D.mCopied,true)},function(){window.prompt(D.mCopy,t)})}});
     box.querySelectorAll('[data-cv]').forEach(function(b){b.onclick=function(){compliance(b.dataset.cv,b.dataset.cn,false)}});
     box.querySelectorAll('[data-end]').forEach(function(b){b.onclick=function(){db.rpc('end_link',{p_link:b.dataset.end}).then(function(r){if(r.error)return msg(r.error.message);loadLinks()})}})})}
 function buyers(){
