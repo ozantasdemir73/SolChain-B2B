@@ -1293,7 +1293,7 @@ var D={
   saveSector:'Save sector',score:function(a,b){return a+' of '+b+' required documents OK'},
   sups:'My suppliers',supsSub:'Invite a supplier by email. When they sign up with that email and accept, you see their verified documents and compliance status. You never see their files.',
   inv:'Supplier email',invite:'Invite',invited:function(e){return 'Invitation saved. Your email app opens with a ready message to '+e+'; just press Send. If it does not open, use "Send invitation email" in the list.'},
-  mSend:'Send invitation email',mCopy:'Copy message',mCopied:'Message copied. Paste it into an email to your supplier.',
+  mSend:'Send invitation email',resend:'Resend email',sent:function(e){return 'Invitation email sent to '+e+'.'},sentExisting:function(e){return e+' already has an account, so a sign-in link was sent. They will see the invitation after signing in.'},notSent:function(e,x){return 'Invitation saved, but the email could not be sent ('+x+'). Use "Copy message" and send it yourself.'},linkErr:'The link could not be used: ',pwTitle:'Set your password',pwSub:'You opened an invitation link. Choose a password for your next sign-ins.',pwNew:'New password (min. 8 characters)',pwSave:'Save password',mCopy:'Copy message',mCopied:'Message copied. Paste it into an email to your supplier.',
   mSubj:function(n){return n+' invites you to SolChain B2B'},
   mBody:function(n,u,e){return 'Hello,\n\n'+n+' would like to work with you on SolChain B2B, a platform for verified supplier documents and order records.\n\n1. Open '+u+'\n2. Click "Sign in", then "Create account", using this email address: '+e+'\n3. Confirm your email and sign in. Choose "Supplier" as company type and pick your sector.\n4. Open "Invitations and buyers" and click "Accept".\n5. Upload the documents listed under "Compliance".\n\nThank you,\n'+n},
   lst:{invited:'Invited',active:'Connected',ended:'Ended'},end:'Remove',view:'Compliance',noSups:'No suppliers yet.',
@@ -1316,7 +1316,7 @@ var D={
   saveSector:'Sektörü kaydet',score:function(a,b){return b+' zorunlu belgeden '+a+' tamam'},
   sups:'Tedarikçilerim',supsSub:'Tedarikçinizi e-postasıyla davet edin. O e-postayla kaydolup daveti kabul edince doğrulanmış belgelerini ve uyum durumunu görürsünüz. Dosyalarını göremezsiniz.',
   inv:'Tedarikçi e-postası',invite:'Davet et',invited:function(e){return 'Davet kaydedildi. E-posta programınız '+e+' adresine hazır bir mesajla açılıyor; sadece Gönder’e basın. Açılmazsa listedeki "Davet e-postasını gönder"i kullanın.'},
-  mSend:'Davet e-postasını gönder',mCopy:'Mesajı kopyala',mCopied:'Mesaj kopyalandı. Tedarikçinize göndereceğiniz e-postaya yapıştırın.',
+  mSend:'Davet e-postasını gönder',resend:'E-postayı tekrar gönder',sent:function(e){return 'Davet e-postası gönderildi: '+e},sentExisting:function(e){return e+' adresinin zaten hesabı var; giriş bağlantısı gönderildi. Giriş yapınca daveti görecek.'},notSent:function(e,x){return 'Davet kaydedildi ama e-posta gönderilemedi ('+x+'). "Mesajı kopyala" ile kendiniz gönderebilirsiniz.'},linkErr:'Bağlantı kullanılamadı: ',pwTitle:'Şifrenizi belirleyin',pwSub:'Bir davet bağlantısıyla geldiniz. Sonraki girişleriniz için bir şifre seçin.',pwNew:'Yeni şifre (en az 8 karakter)',pwSave:'Şifreyi kaydet',mCopy:'Mesajı kopyala',mCopied:'Mesaj kopyalandı. Tedarikçinize göndereceğiniz e-postaya yapıştırın.',
   mSubj:function(n){return n+' sizi SolChain B2B’ye davet ediyor'},
   mBody:function(n,u,e){return 'Merhaba,\n\n'+n+' sizinle SolChain B2B üzerinden çalışmak istiyor. SolChain B2B, doğrulanmış tedarikçi belgeleri ve sipariş kayıtları için bir platformdur.\n\n1. '+u+' adresini açın.\n2. "Giriş yap" ve ardından "Hesap oluştur"a tıklayın. Bu e-posta adresini kullanın: '+e+'\n3. E-postanızı onaylayıp giriş yapın. Şirket türü olarak "Tedarikçi"yi ve sektörünüzü seçin.\n4. "Davetler ve alıcılar" bölümünü açıp "Kabul et"e tıklayın.\n5. "Belge uyumu" altında listelenen belgeleri yükleyin.\n\nTeşekkürler,\n'+n},
   lst:{invited:'Davet edildi',active:'Bağlı',ended:'Sonlandı'},end:'Kaldır',view:'Uyum',noSups:'Henüz tedarikçi yok.',
@@ -1339,6 +1339,15 @@ function ui(){btn.textContent=user?(company?company.name:user.email):T.signin;bt
 
 if(!window.supabase||!window.supabase.createClient){btn.onclick=function(){toast(T.offline)};return}
 db=window.supabase.createClient('https://drgzzksnpwsunvtdbxsh.supabase.co','sb_publishable_L3RfgCwle71zormnqiXJbg_8tAVhMO_',{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+var NEEDPW=false;
+(function(){var h=location.hash||'';if(h.indexOf('access_token=')<0&&h.indexOf('error_description=')<0)return;
+  var p=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
+  if(p.get('error_description')){setTimeout(function(){toast(D.linkErr+p.get('error_description'))},900);return}
+  if(p.get('type')==='invite'||p.get('type')==='recovery')NEEDPW=true;
+  db.auth.setSession({access_token:p.get('access_token'),refresh_token:p.get('refresh_token')}).catch(function(e){console.error('[SolChain db]',e)})})();
+function invitedBy(){return user&&user.user_metadata&&user.user_metadata.invited_by||''}
+function fnRes(r){if(!r.error){if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
+  var c=r.error.context;if(c&&typeof c.json==='function')return c.json().then(function(j){throw new Error(j&&j.error||r.error.message)},function(){throw r.error});throw r.error}
 
 function loadProfile(){
   return db.from('profiles').select('id,full_name,role,company_id').eq('id',user.id).maybeSingle().then(function(r){
@@ -1351,7 +1360,7 @@ function loadOrders(){if(!SAVE_DEMO)return Promise.resolve();
 function start(session){
   user=session?session.user:null;ready=false;prof=null;company=null;ids={};ui();
   if(!user)return;
-  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true;autoWs()});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
+  loadProfile().then(function(p){ui();if(!p||NEEDPW){open();if(!p)return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true;autoWs()});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
 
 var last=null;
 function autoWs(){var d=false;try{d=localStorage.getItem('scDemo')==='1'}catch(e){}if(d)demoChip();else showWs()}
@@ -1392,16 +1401,22 @@ function open(){
     document.getElementById('dbUp').onclick=function(){var em=v('dbE'),pw=document.getElementById('dbP').value;if(!em||!pw)return msg(T.need);if(pw.length<8)return msg(T.short);
       busy(true);db.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}).then(function(r){busy(false);if(r.error)return msg(r.error.message);msg(T.check,true)})};
     return}
+  if(NEEDPW){
+    shell('<h2>'+D.pwTitle+'</h2><p>'+D.pwSub+'</p><form id="dbPw"><label for="dbPn">'+D.pwNew+'</label><input id="dbPn" type="password" autocomplete="new-password" minlength="8" required>'+
+      '<div class="row"><button class="btn br" type="submit">'+D.pwSave+'</button></div></form>');
+    document.getElementById('dbPw').onsubmit=function(e){e.preventDefault();var pw=document.getElementById('dbPn').value;if(pw.length<8)return msg(T.short);busy(true);
+      db.auth.updateUser({password:pw}).then(function(r){busy(false);if(r.error)return msg(r.error.message);NEEDPW=false;if(prof){close();autoWs()}else open()})};
+    return}
   if(!prof){
     shell('<h2>'+T.obTitle+'</h2><p>'+T.obSub+'</p><form id="dbO"><label for="dbC">'+T.company+'</label><input id="dbC" maxlength="120" required>'+
-      '<label for="dbK">'+T.kind+'</label><select id="dbK"><option value="manufacturer">'+T.mfr+'</option><option value="supplier">'+T.sup+'</option></select>'+
+      '<label for="dbK">'+T.kind+'</label><select id="dbK"><option value="manufacturer">'+T.mfr+'</option><option value="supplier"'+(invitedBy()?' selected':'')+'>'+T.sup+'</option></select>'+
       '<label for="dbSe">'+D.sector+'</label><select id="dbSe">'+sectorOpts(null)+'</select>'+'<label for="dbN">'+T.name+'</label><input id="dbN" maxlength="80" autocomplete="name" required>'+
       '<div class="row"><button class="btn br" type="submit">'+T.save+'</button><button class="btn" type="button" id="dbOut">'+T.out+'</button></div></form>');
     document.getElementById('dbOut').onclick=function(){db.auth.signOut();close()};
     document.getElementById('dbO').onsubmit=function(e){e.preventDefault();var c=v('dbC'),n=v('dbN');if(c.length<2||n.length<2)return msg(T.need);
       busy(true);db.rpc('create_company_and_profile',{p_company:c,p_kind:v('dbK'),p_full_name:n,p_role:'admin'}).then(function(r){
         if(r.error){busy(false);return msg(r.error.message)}
-        var se=v('dbSe');return (se?db.from('companies').update({sector:se}).eq('id',r.data):Promise.resolve()).then(function(){return loadProfile()}).then(function(){ui();ready=true;close();autoWs();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
+        var se=v('dbSe');return (se?db.from('companies').update({sector:se}).eq('id',r.data):Promise.resolve()).then(function(){return loadProfile()}).then(function(){ui();ready=true;close();autoWs();if(invitedBy())buyers();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
     return}
   shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd></dl>'+
     '<div class="row"><button class="btn br" type="button" id="dbWs">'+W.title+'</button></div><div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button><button class="btn br" type="button" id="dbComp">'+D.comp+'</button></div>'+
@@ -1459,6 +1474,7 @@ function refreshWs(){
   if(!pw)return;var buyer=company.kind!=='supplier';
   var lp=buyer?db.from('supplier_links').select('supplier_company_id,supplier:companies!supplier_links_supplier_company_id_fkey(name)').eq('buyer_company_id',company.id).eq('status','active'):Promise.resolve({data:[]});
   lp.then(function(r){LINKS=(r.data||[]).filter(function(x){return x.supplier_company_id});if(buyer)newForm();cards()});
+  if(!buyer)db.from('supplier_links').select('id',{count:'exact',head:true}).eq('status','invited').then(function(q){if(q.count&&!ov)buyers()});
   wsOrders()}
 function newForm(){
   var box=document.getElementById('pwNew');if(!box)return;
@@ -1536,7 +1552,7 @@ function suppliersWin(){
     '<div id="dbSL" class="sm" style="margin-top:12px">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=open;
   document.getElementById('dbIv').onsubmit=function(e){e.preventDefault();var em=v('dbIe');if(!em)return msg(T.need);busy(true);
-    db.rpc('invite_supplier',{p_email:em}).then(function(r){busy(false);if(r.error)return msg(r.error.message);document.getElementById('dbIe').value='';msg(D.invited(em),true);loadLinks();location.href=mailto(em)})};
+    db.functions.invoke('invite-supplier',{body:{email:em,redirectTo:location.origin+location.pathname,lang:L}}).then(fnRes).then(function(d){busy(false);document.getElementById('dbIe').value='';msg(d.emailed?(d.existing?D.sentExisting(em):D.sent(em)):D.notSent(em,d.reason||'?'),!!d.emailed);loadLinks()}).catch(function(e){busy(false);msg(e.message||String(e))})};
   loadLinks()}
 function mailto(em){return 'mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(D.mSubj(company.name))+'&body='+encodeURIComponent(D.mBody(company.name,location.origin+location.pathname,em))}
 function loadLinks(){
@@ -1545,7 +1561,8 @@ function loadLinks(){
     if(!r.data.length){box.textContent=D.noSups;return}
     box.className='';box.innerHTML='<table><tbody>'+r.data.map(function(x){return '<tr><td><b>'+esc(x.supplier&&x.supplier.name?x.supplier.name:x.invited_email)+'</b><br><span class="sm">'+esc(x.invited_email)+'</span></td><td><span class="pl '+(x.status==='active'?'verified':'pending')+'">'+esc(D.lst[x.status])+'</span></td><td style="text-align:right;white-space:nowrap">'+
       (x.status==='active'?'<button class="lnk" type="button" data-cv="'+x.supplier_company_id+'" data-cn="'+esc(x.supplier&&x.supplier.name||'')+'">'+D.view+'</button> · ':'')+
-      (x.status==='invited'?'<a href="'+esc(mailto(x.invited_email))+'">'+D.mSend+'</a> · <button class="lnk" type="button" data-cp="'+esc(x.invited_email)+'">'+D.mCopy+'</button> · ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+      (x.status==='invited'?'<button class="lnk" type="button" data-rs="'+esc(x.invited_email)+'">'+D.resend+'</button> · <button class="lnk" type="button" data-cp="'+esc(x.invited_email)+'">'+D.mCopy+'</button> · ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-rs]').forEach(function(b){b.onclick=function(){b.disabled=true;var em=b.dataset.rs;db.functions.invoke('invite-supplier',{body:{email:em,resend:true,redirectTo:location.origin+location.pathname,lang:L}}).then(fnRes).then(function(d){b.disabled=false;msg(d.emailed?(d.existing?D.sentExisting(em):D.sent(em)):D.notSent(em,d.reason||'?'),!!d.emailed)}).catch(function(e){b.disabled=false;msg(e.message||String(e))})}});
     box.querySelectorAll('[data-cp]').forEach(function(b){b.onclick=function(){var t=D.mSubj(company.name)+'\n\n'+D.mBody(company.name,location.origin+location.pathname,b.dataset.cp);
       (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){msg(D.mCopied,true)},function(){window.prompt(D.mCopy,t)})}});
     box.querySelectorAll('[data-cv]').forEach(function(b){b.onclick=function(){compliance(b.dataset.cv,b.dataset.cn,false)}});
