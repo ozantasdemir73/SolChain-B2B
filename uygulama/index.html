@@ -1293,7 +1293,7 @@ var D={
   saveSector:'Save sector',score:function(a,b){return a+' of '+b+' required documents OK'},
   sups:'My suppliers',supsSub:'Invite a supplier by email. When they sign up with that email and accept, you see their verified documents and compliance status. You never see their files.',
   inv:'Supplier email',invite:'Invite',invited:function(e){return 'Invitation saved. Your email app opens with a ready message to '+e+'; just press Send. If it does not open, use "Send invitation email" in the list.'},
-  mSend:'Send invitation email',resend:'Resend email',sent:function(e){return 'Invitation email sent to '+e+'.'},sentExisting:function(e){return e+' already has an account, so a sign-in link was sent. They will see the invitation after signing in.'},notSent:function(e,x){return 'Invitation saved, but the email could not be sent ('+x+'). Use "Copy message" and send it yourself.'},linkErr:'The link could not be used: ',pwTitle:'Set your password',pwSub:'You opened an invitation link. Choose a password for your next sign-ins.',pwNew:'New password (min. 8 characters)',pwSave:'Save password',mCopy:'Copy message',mCopied:'Message copied. Paste it into an email to your supplier.',
+  mSend:'Send invitation email',resend:'Resend email',sent:function(e){return 'Invitation email sent to '+e+'.'},sentExisting:function(e){return e+' already has an account, so a sign-in link was sent. They will see the invitation after signing in.'},notSent:function(e,x){return 'Invitation saved, but the email could not be sent ('+x+'). Use "Copy message" and send it yourself.'},linkErr:'The link could not be used: ',pwTitle:'Set your password',pwSub:'You opened an invitation link. Choose a password for your next sign-ins.',pwSubReset:'Choose a new password for your account.',forgot:'Forgot password?',resetSent:'If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.',needEmail:'Type your email address first.',pwOk:'Password saved.',pwNew:'New password (min. 8 characters)',pwSave:'Save password',mCopy:'Copy message',mCopied:'Message copied. Paste it into an email to your supplier.',
   mSubj:function(n){return n+' invites you to SolChain B2B'},
   mBody:function(n,u,e){return 'Hello,\n\n'+n+' would like to work with you on SolChain B2B, a platform for verified supplier documents and order records.\n\n1. Open '+u+'\n2. Click "Sign in", then "Create account", using this email address: '+e+'\n3. Confirm your email and sign in. Choose "Supplier" as company type and pick your sector.\n4. Open "Invitations and buyers" and click "Accept".\n5. Upload the documents listed under "Compliance".\n\nThank you,\n'+n},
   lst:{invited:'Invited',active:'Connected',ended:'Ended'},end:'Remove',view:'Compliance',noSups:'No suppliers yet.',
@@ -1316,7 +1316,7 @@ var D={
   saveSector:'Sektörü kaydet',score:function(a,b){return b+' zorunlu belgeden '+a+' tamam'},
   sups:'Tedarikçilerim',supsSub:'Tedarikçinizi e-postasıyla davet edin. O e-postayla kaydolup daveti kabul edince doğrulanmış belgelerini ve uyum durumunu görürsünüz. Dosyalarını göremezsiniz.',
   inv:'Tedarikçi e-postası',invite:'Davet et',invited:function(e){return 'Davet kaydedildi. E-posta programınız '+e+' adresine hazır bir mesajla açılıyor; sadece Gönder’e basın. Açılmazsa listedeki "Davet e-postasını gönder"i kullanın.'},
-  mSend:'Davet e-postasını gönder',resend:'E-postayı tekrar gönder',sent:function(e){return 'Davet e-postası gönderildi: '+e},sentExisting:function(e){return e+' adresinin zaten hesabı var; giriş bağlantısı gönderildi. Giriş yapınca daveti görecek.'},notSent:function(e,x){return 'Davet kaydedildi ama e-posta gönderilemedi ('+x+'). "Mesajı kopyala" ile kendiniz gönderebilirsiniz.'},linkErr:'Bağlantı kullanılamadı: ',pwTitle:'Şifrenizi belirleyin',pwSub:'Bir davet bağlantısıyla geldiniz. Sonraki girişleriniz için bir şifre seçin.',pwNew:'Yeni şifre (en az 8 karakter)',pwSave:'Şifreyi kaydet',mCopy:'Mesajı kopyala',mCopied:'Mesaj kopyalandı. Tedarikçinize göndereceğiniz e-postaya yapıştırın.',
+  mSend:'Davet e-postasını gönder',resend:'E-postayı tekrar gönder',sent:function(e){return 'Davet e-postası gönderildi: '+e},sentExisting:function(e){return e+' adresinin zaten hesabı var; giriş bağlantısı gönderildi. Giriş yapınca daveti görecek.'},notSent:function(e,x){return 'Davet kaydedildi ama e-posta gönderilemedi ('+x+'). "Mesajı kopyala" ile kendiniz gönderebilirsiniz.'},linkErr:'Bağlantı kullanılamadı: ',pwTitle:'Şifrenizi belirleyin',pwSub:'Bir davet bağlantısıyla geldiniz. Sonraki girişleriniz için bir şifre seçin.',pwSubReset:'Hesabınız için yeni bir şifre seçin.',forgot:'Şifremi unuttum',resetSent:'Bu e-postayla bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuza ve spam klasörüne bakın.',needEmail:'Önce e-posta adresinizi yazın.',pwOk:'Şifre kaydedildi.',pwNew:'Yeni şifre (en az 8 karakter)',pwSave:'Şifreyi kaydet',mCopy:'Mesajı kopyala',mCopied:'Mesaj kopyalandı. Tedarikçinize göndereceğiniz e-postaya yapıştırın.',
   mSubj:function(n){return n+' sizi SolChain B2B’ye davet ediyor'},
   mBody:function(n,u,e){return 'Merhaba,\n\n'+n+' sizinle SolChain B2B üzerinden çalışmak istiyor. SolChain B2B, doğrulanmış tedarikçi belgeleri ve sipariş kayıtları için bir platformdur.\n\n1. '+u+' adresini açın.\n2. "Giriş yap" ve ardından "Hesap oluştur"a tıklayın. Bu e-posta adresini kullanın: '+e+'\n3. E-postanızı onaylayıp giriş yapın. Şirket türü olarak "Tedarikçi"yi ve sektörünüzü seçin.\n4. "Davetler ve alıcılar" bölümünü açıp "Kabul et"e tıklayın.\n5. "Belge uyumu" altında listelenen belgeleri yükleyin.\n\nTeşekkürler,\n'+n},
   lst:{invited:'Davet edildi',active:'Bağlı',ended:'Sonlandı'},end:'Kaldır',view:'Uyum',noSups:'Henüz tedarikçi yok.',
@@ -1339,11 +1339,12 @@ function ui(){btn.textContent=user?(company?company.name:user.email):T.signin;bt
 
 if(!window.supabase||!window.supabase.createClient){btn.onclick=function(){toast(T.offline)};return}
 db=window.supabase.createClient('https://drgzzksnpwsunvtdbxsh.supabase.co','sb_publishable_L3RfgCwle71zormnqiXJbg_8tAVhMO_',{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-var NEEDPW=false;
+var NEEDPW=false,RESET=false;
+try{var u0=new URL(location.href);if(u0.searchParams.get('reset')==='1'){RESET=true;NEEDPW=true;u0.searchParams.delete('reset');history.replaceState(null,'',u0.pathname+u0.search+u0.hash)}}catch(e){}
 (function(){var h=location.hash||'';if(h.indexOf('access_token=')<0&&h.indexOf('error_description=')<0)return;
   var p=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
   if(p.get('error_description')){setTimeout(function(){toast(D.linkErr+p.get('error_description'))},900);return}
-  if(p.get('type')==='invite'||p.get('type')==='recovery')NEEDPW=true;
+  if(p.get('type')==='invite'||p.get('type')==='recovery')NEEDPW=true;if(p.get('type')==='recovery')RESET=true;
   db.auth.setSession({access_token:p.get('access_token'),refresh_token:p.get('refresh_token')}).catch(function(e){console.error('[SolChain db]',e)})})();
 function invitedBy(){return user&&user.user_metadata&&user.user_metadata.invited_by||''}
 function fnRes(r){if(!r.error){if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
@@ -1364,7 +1365,7 @@ function start(session){
 
 var last=null;
 function autoWs(){var d=false;try{d=localStorage.getItem('scDemo')==='1'}catch(e){}if(d)demoChip();else showWs()}
-db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
+db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(ev==='PASSWORD_RECOVERY'){NEEDPW=true;RESET=true;if(id&&id===last){setTimeout(open,0);return}}if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
 try{var u=new URL(location.href);if(u.searchParams.has('code')){setTimeout(function(){u.searchParams.delete('code');history.replaceState(null,'',u.toString())},1500)}}catch(e){}
 
 function saveOrder(o){
@@ -1395,17 +1396,18 @@ function open(){
   if(!user){
     shell('<h2>'+T.title+'</h2><p>'+T.sub+'</p><form id="dbF"><label for="dbE">'+T.email+'</label><input id="dbE" type="email" autocomplete="email" required>'+
       '<label for="dbP">'+T.pass+'</label><input id="dbP" type="password" autocomplete="current-password" minlength="8" required>'+
-      '<div class="row"><button class="btn br" type="submit">'+T.login+'</button><button class="btn" type="button" id="dbUp">'+T.signup+'</button></div></form>');
+      '<div class="row"><button class="btn br" type="submit">'+T.login+'</button><button class="btn" type="button" id="dbUp">'+T.signup+'</button></div><p style="margin:12px 0 0;font-size:13px"><button class="lnk" type="button" id="dbFg">'+D.forgot+'</button></p></form>');
     document.getElementById('dbF').onsubmit=function(e){e.preventDefault();var em=v('dbE'),pw=document.getElementById('dbP').value;if(!em||!pw)return msg(T.need);
       busy(true);db.auth.signInWithPassword({email:em,password:pw}).then(function(r){busy(false);if(r.error)return msg(T.bad);close()})};
+    document.getElementById('dbFg').onclick=function(){var em=v('dbE');if(!em)return msg(D.needEmail);busy(true);db.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname+'?reset=1'}).then(function(r){busy(false);if(r.error)return msg(r.error.message);msg(D.resetSent,true)})};
     document.getElementById('dbUp').onclick=function(){var em=v('dbE'),pw=document.getElementById('dbP').value;if(!em||!pw)return msg(T.need);if(pw.length<8)return msg(T.short);
       busy(true);db.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}).then(function(r){busy(false);if(r.error)return msg(r.error.message);msg(T.check,true)})};
     return}
   if(NEEDPW){
-    shell('<h2>'+D.pwTitle+'</h2><p>'+D.pwSub+'</p><form id="dbPw"><label for="dbPn">'+D.pwNew+'</label><input id="dbPn" type="password" autocomplete="new-password" minlength="8" required>'+
+    shell('<h2>'+D.pwTitle+'</h2><p>'+(RESET?D.pwSubReset:D.pwSub)+'</p><form id="dbPw"><label for="dbPn">'+D.pwNew+'</label><input id="dbPn" type="password" autocomplete="new-password" minlength="8" required>'+
       '<div class="row"><button class="btn br" type="submit">'+D.pwSave+'</button></div></form>');
     document.getElementById('dbPw').onsubmit=function(e){e.preventDefault();var pw=document.getElementById('dbPn').value;if(pw.length<8)return msg(T.short);busy(true);
-      db.auth.updateUser({password:pw}).then(function(r){busy(false);if(r.error)return msg(r.error.message);NEEDPW=false;if(prof){close();autoWs()}else open()})};
+      db.auth.updateUser({password:pw}).then(function(r){busy(false);if(r.error)return msg(r.error.message);NEEDPW=false;RESET=false;toast(D.pwOk);if(prof){close();autoWs()}else open()})};
     return}
   if(!prof){
     shell('<h2>'+T.obTitle+'</h2><p>'+T.obSub+'</p><form id="dbO"><label for="dbC">'+T.company+'</label><input id="dbC" maxlength="120" required>'+
