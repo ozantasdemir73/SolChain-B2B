@@ -1,109 +1,151 @@
 # SolChain B2B
 
-**Proof-based procurement and trust infrastructure between manufacturers and raw-material suppliers.**
+**SolChain B2B is procurement software for manufacturers that turns every purchase step — order, payment lock, delivery, quality, invoice — into a signed, hash-only proof on Solana.**
 
-> The spoiled star of the digital age has had enough applause; now the stage belongs to manufacturers and suppliers.
+Suppliers get paid on proven delivery; manufacturers pay only for what arrived and passed quality; both build a verifiable track record they can carry to the next business partner.
 
 | | |
 |---|---|
-| **Live demo** | https://solchain-b2b.vercel.app · English: https://solchain-b2b.vercel.app/uygulama/?lang=en |
-| **Proof on Solana devnet** | [A real record written from the demo](https://explorer.solana.com/tx/5XDtokqdf4RcBnR5AP8RzNWJsbBD3HgxEvZNGQQ54pCr934DmHj7aKAsGyPpSSw7VKjjFFt4v7Bvxt8gxTNVdGFz?cluster=devnet) |
+| **Live demo** | https://solchain-b2b.vercel.app (English by default; **TR / EN** switch in the top bar) |
 | **Demo video** | [link] |
+| **Program ID (devnet)** | `BTrjCZYnK6cQYCc6NoBWyvkgCNr777wFBY7NSs2sm6tj` · [Explorer](https://explorer.solana.com/address/BTrjCZYnK6cQYCc6NoBWyvkgCNr777wFBY7NSs2sm6tj?cluster=devnet) |
+| **Program source** | [`programs/solchain-proof/src/lib.rs`](programs/solchain-proof/src/lib.rs) |
+| **Example transaction** | [Program transactions on Explorer](https://explorer.solana.com/address/BTrjCZYnK6cQYCc6NoBWyvkgCNr777wFBY7NSs2sm6tj?cluster=devnet) |
 
-*All companies, amounts and records in the demo are example data.*
+*All companies, amounts and records in the demo are example data. See [What is simulated](#what-is-simulated).*
 
-## The problem
+---
 
-In industrial purchasing, trust still lives on paper. Suppliers fear late or missing payments. Manufacturers fear late, short or off-spec deliveries. Neither side has a verifiable track record of the other, so every new relationship starts from zero.
+## Problem
 
-## What SolChain B2B does
+Take the **purchasing manager of a mid-size manufacturer** buying steel sheet, plastics or chemicals from suppliers they have worked with for a few months.
 
-| | |
+- The supplier wants payment security, so it asks for upfront payment or a bank guarantee that costs the buyer money.
+- The buyer has been burned by late, short or off-spec deliveries, so it delays payment and disputes invoices.
+- Performance history lives in spreadsheets and email threads. When a supplier says “we deliver on time”, nobody can check it, and a good record earned with one customer is worth nothing with the next.
+
+Trust is rebuilt from zero in every relationship, and both sides pay for it in working capital, disputes and lost time.
+
+## What works today
+
+| Area | What the demo does |
 |---|---|
-| **Purchasing assistant** | A buyer describes the need in plain language; the assistant drafts the request for quotation and ranks verified suppliers by quality, landed cost, lead time and payment terms. |
-| **Two-sided scorecards** | Suppliers are scored on delivery, quality, declared-versus-measured capacity and certificates (levels Verified → Silver → Gold → Platinum, which cannot be bought). Suppliers see the buyer’s payment record too. |
-| **Conditional payment** | A licensed payment institution holds the funds and releases them only after delivery and quality are confirmed. Bank guarantees and letters of credit are supported as alternatives. |
-| **NFC goods receipt** | The supplier writes an NFC tag onto the pallet; the warehouse scans it with a phone. Order, lot and hash must match, so a wrong pallet or an altered tag is caught instantly. |
-| **Three-way matching** | Order, counted quantity and e-invoice are compared; a difference above 2% blocks payment until a corrected invoice arrives. |
-| **Tamper-proof documents** | Each document’s SHA-256 hash is recorded; change one character and verification fails. |
-| **Risk early warning** | Expiring certificates, capacity gaps, single-source dependency and price movements are flagged before they become problems. |
+| **Purchasing assistant** | The buyer types a need in plain English or Turkish (“40 tons of DC01 steel sheet within 14 days, payment term 60 days”). A rule-based parser drafts the RFQ and ranks verified suppliers by scorecard index, landed cost at present value, lead time and payment terms. |
+| **Two-sided scorecards** | Suppliers are scored on on-time delivery, quality (incoming + field), declared-vs-measured capacity, certificates and disputes. Levels Verified → Silver → Gold → Platinum cannot be bought. The buyer’s payment record is visible to suppliers. |
+| **Approval chain** | Purchase requests route by amount: department manager; purchasing manager above ₺250,000; finance director above ₺1,000,000 or over budget. |
+| **Conditional payment** | Funds are locked with a licensed payment institution and released after delivery and quality acceptance; an advance tier (0/10/25/40%) follows the supplier’s index. Bank guarantee, letter of credit and open account are alternatives. |
+| **NFC goods receipt** | The supplier writes an NFC tag (order, lot, quantity, hash) at dispatch; the warehouse scans it with a phone. A wrong pallet or altered tag is rejected. Real read/write works with Web NFC (Chrome on Android, HTTPS). |
+| **Three-way matching** | Order price × counted quantity vs. e-invoice; a difference above 2% blocks payment until a corrected invoice arrives. Only the received quantity is paid; the rest is refunded. |
+| **Document verification** | The SHA-256 hash of the order terms is computed in the browser and recorded on-chain; change one character and verification fails. |
+| **Risk early warning** | Expiring certificates, capacity gaps, single-source dependency, official notices and price movements are flagged. |
+| **On-chain proofs** | With Phantom connected on devnet, each step is sent to the SolChain B2B proof program and linked to Solana Explorer. |
+| **Scope** | 17 screens, 11 raw-material sectors (metal, aluminium, copper, plastics, rubber, chemicals, textiles, cotton yarn, paper and packaging, glass, food), Turkish and English. |
 
-## Solana’s role
+## Why Solana
 
-Solana is the **proof layer only**: record type, order number and SHA-256 hash. Prices, company data and money never go on-chain; in Türkiye funds stay in TRY at a licensed payment institution.
+Proof has to be **cheap enough to record every single step** and **public enough that a third party can verify it** without trusting either company.
 
-- **Working today:** connect Phantom (devnet) with **Connect wallet** in the demo. Each workflow step is then written to Solana devnet as a real transaction through the Memo program (`Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo`). Steps that happen at the same moment are batched into one signature. The order record carries the SHA-256 hash of the order terms, so document verification is backed by an on-chain record. Each record links to Solana Explorer.
-- **Cost observed:** 0.00008 SOL per transaction with Phantom’s default priority fee (base fee 0.000005 SOL).
-- **Without a wallet** the demo runs in simulation mode and labels every record as “simulation”.
-- **Next:** a dedicated Anchor program for orders, escrow rules, scorecards and disputes.
+- **Cost:** a proof transaction cost 0.00008 SOL on devnet with Phantom’s default priority fee (base fee 0.000005 SOL). Recording 10–20 steps per order stays far below any bank or notary fee.
+- **Speed:** steps are confirmed in seconds, so the warehouse scan and the payment release are not held up.
+- **Neutral record:** a supplier’s history is signed by its counterparties and readable by any future buyer, so reputation becomes portable.
+- **Privacy:** only the order reference, the step name and a SHA-256 hash go on-chain. Prices, quantities and company data stay off-chain; whoever holds the original document can re-hash and compare.
 
-## Try it
+Money does not move on Solana in Türkiye: crypto payments are not permitted there, so funds stay in TRY at a licensed payment institution and Solana holds the conditions and the proofs.
 
-1. Open the [English demo](https://solchain-b2b.vercel.app/uygulama/?lang=en). The **TR / EN** button switches the language.
-2. **Purchasing assistant:** press **Analyse**, or type e.g. “40 tons of DC01 steel sheet within 14 days, payment term 60 days”.
-3. **Orders:** advance an order; **Goods receipt · NFC:** scan the tag (simulated on desktop).
-4. **Invoice matching:** enter a lower counted quantity at receipt to see payment blocked.
-5. **On-chain records:** connect Phantom on devnet and press **Write test record to devnet**; open the Explorer link. Change one character in the document to see verification fail.
+## Architecture
 
-Use the **Role** menu in the top bar to walk through the approval chain. Eleven raw-material sectors are included: metal, aluminium, copper, plastics, rubber, chemicals, textiles, cotton yarn, paper and packaging, glass, food.
+```mermaid
+flowchart LR
+  subgraph Browser["Manufacturer panel (uygulama/index.html)"]
+    UI[17 screens · TR/EN]
+    H[SHA-256 hashing]
+    TX[Transaction builder]
+  end
+  P[Phantom wallet] -- signs --> TX
+  UI --> H --> TX
+  TX -- record_step --> SP[(SolChain B2B proof program<br/>devnet)]
+  SP -- event + log --> EX[Solana Explorer]
+  UI -. planned .-> PSP[Licensed payment institution · TRY]
+  UI -. planned .-> ERP[ERP · e-invoice · LIMS]
+  NFC[NFC tag on pallet] -- Web NFC --> UI
+```
 
-**Run locally:** open `uygulama/index.html` in a browser, or run `python -m http.server` in the repo folder and go to `http://localhost:8000/`. No build step. Data resets on reload.
+### On-chain program
 
-**NFC:** real tag reading and writing works with Chrome on Android over HTTPS (Web NFC). NTAG213 or larger blank tags are enough. On other devices the read is simulated.
+[`programs/solchain-proof`](programs/solchain-proof/src/lib.rs) (Anchor 0.30):
 
-## Status
+| Instruction | Accounts | Arguments | Effect |
+|---|---|---|---|
+| `record_step` | `authority` (signer) | `order_id: String` (≤32 B), `step: String` (≤48 B), `hash: [u8; 32]` | Validates input, writes a log line `SolChainB2B|<step>|<order>` and emits `StepRecorded { authority, order_id, step, hash, slot, unix_timestamp }` |
 
-| Component | Status |
+The program is stateless on purpose: a proof costs only the transaction fee and no rent. Steps that happen together (for example shipment + advance release) are batched as several `record_step` instructions in one transaction, so the user signs once. The browser builds the transaction itself (Anchor discriminator + Borsh arguments) without extra libraries.
+
+Step names used by the app: `create_request`, `create_rfq_from_request`, `create_order`, `sign_order`, `attest_funding`, `attest_guarantee`, `attest_letter_of_credit`, `confirm_open_account`, `record_shipment`, `release_advance`, `present_documents`, `verify_nfc_tag`, `confirm_receipt`, `accept_delivery`, `open_dispute`, `resolve_dispute`, `record_invoice`, `request_invoice_correction`, `settle_order`, `record_field_feedback`, `approve_early_payment`, `verify_activity_certificate`, `connection_test`.
+
+## What is simulated
+
+Honest list of what is mocked in this prototype:
+
+- **Data:** suppliers, buyers, orders, prices, market indices and scorecards are example data generated in the browser; they reset on reload.
+- **Other parties:** supplier, bank, payment institution and laboratory actions are triggered by “Simulate …” buttons.
+- **Payments:** no money moves; the payment institution, bank guarantee, letter of credit and early-payment financing are simulated.
+- **Chain records without a wallet:** if Phantom is not connected, records get a locally generated signature and are labelled **“simulation”**. Only records written with a connected wallet are real devnet transactions.
+- **Slot counter** in the top bar is decorative.
+- **NFC on desktop / iPhone:** the tag read is simulated; real Web NFC works on Android Chrome over HTTPS.
+- **Purchasing assistant:** rule-based parsing, not an LLM.
+- **Integrations screen:** ERP, e-invoice, LIMS and chamber-of-commerce connections are mock-ups.
+
+## Run it
+
+**Web app (no build):**
+
+```bash
+git clone https://github.com/ozantasdemir73/SolChain-B2B.git
+cd SolChain-B2B
+python -m http.server 8000
+# open http://localhost:8000/uygulama/
+```
+
+To write real proofs: install Phantom, switch it to **Solana Devnet** (Settings → Developer Settings → Testnet Mode), get devnet SOL, press **Connect wallet**, then **On-chain records → Write test record to devnet**.
+
+**Program:**
+
+```bash
+anchor build
+anchor deploy --provider.cluster devnet
+```
+
+It was built and deployed with [Solana Playground](https://beta.solpg.io) (Anchor, devnet).
+
+**Deploy:** the repo is connected to Vercel; every push to `main` is published (no build step). GitHub Pages mirror: https://ozantasdemir73.github.io/SolChain-B2B/
+
+## Roadmap
+
+| Next | |
 |---|---|
-| Manufacturer panel: 17 screens, 11 sectors, Turkish and English | Working |
-| NFC goods receipt, three-way matching, SHA-256 document check | Working |
-| Phantom wallet and Solana devnet records (Memo program) | Working |
-| Purchasing assistant | Rule-based in the prototype; LLM-based version planned |
-| Solana program for orders, escrow rules, scorecards, disputes (Anchor) | Next step |
-| ERP, e-invoice and payment institution integrations | Planned |
+| Stateful program | Order account (PDA) with sealed terms hash, escrow rule, step state machine and dispute flag |
+| Scorecard on-chain | Index components written as attestations by counterparties |
+| Payment institution | Real escrow and partial release through a licensed TRY payment institution’s API |
+| ERP and e-invoice | Purchase requests in, orders and receipts out; e-invoice match from the integrator |
+| Pilot | First manufacturer–supplier pairs in metal and plastics |
 
 ## Repository
 
 ```
-solchain-b2b/
-├── index.html              Root page (redirects to the app)
-├── uygulama/               Manufacturer panel: single-file web app (TR/EN, NFC, Phantom)
-│   ├── index.html
-│   ├── manifest.webmanifest
-│   └── icon.svg
-├── prototip/
-│   └── ag-konsolu.html     Solana network console prototype
-├── sunum/                  Presentation slide sources
-└── dokumanlar/             Product and project documents (PDF, Turkish) and their HTML sources
+SolChain-B2B/
+├── programs/solchain-proof/   Anchor program (Rust)
+├── Anchor.toml · Cargo.toml   Anchor workspace
+├── uygulama/                  Manufacturer panel: single-file web app (TR/EN, NFC, Phantom)
+├── index.html                 Root page (redirects to the app)
+├── prototip/ag-konsolu.html   Early network-console prototype
+├── sunum/                     Presentation slide sources (Turkish)
+└── dokumanlar/                Product documents (PDF, Turkish) and their HTML sources
 ```
 
-**Deploy:** the repo is connected to Vercel; every push to `main` is published automatically (no build, Framework Preset: Other). GitHub Pages also serves it at https://ozantasdemir73.github.io/SolChain-B2B/.
+Built for the Dev3pack Türkiye hackathon; the repository history starts on 26 November 2026.
 
 ## Team
 
 - [Name Surname] · [role]
 - [Name Surname] · [role]
 - Contact: [e-mail]
-
----
-
-## Türkçe
-
-**Üretici ile tedarikçi arasında kanıta dayalı satın alma ve güven altyapısı.** Talepten ödemeye kadar satın alma sürecini tek akışta yönetir ve her adımda değiştirilemez bir kanıt bırakır. Solana ekosistemi hackathonu için geliştirildi.
-
-| # | Adım | Ne olur? | Bıraktığı kanıt |
-|---|---|---|---|
-| 1 | Talep | Kalem, miktar, bütçe ve ihtiyaç tarihi girilir | Talep kaydı |
-| 2 | Onay | Tutara göre onay zinciri: birim yöneticisi; 250.000 ₺ üzeri satın alma müdürü; 1.000.000 ₺ üzeri ya da bütçe aşımında finans | Her onay ayrı kayıtlı |
-| 3 | Teklif | Satın alma asistanı tedarikçi önerir; teklifler bugünkü değer, kapıda maliyet, karne ve riske göre karşılaştırılır | Gerekçeli öneri |
-| 4 | Sipariş | Koşullar iki tarafça mühürlenir, tutar lisanslı ödeme kuruluşunda kilitlenir | Koşul özeti |
-| 5 | Sevk | Tedarikçi palete NFC etiketi yazar (sipariş, lot, miktar, özet) | Sevk ve etiket kaydı |
-| 6 | Mal kabul | Depo etiketi telefonla okutur, sayılan miktarı girer | Teslim anı ve miktar |
-| 7 | Kalite | Giriş kalite kontrolü; itirazda akrediteli hakem laboratuvar | Kalite sonucu |
-| 8 | Fatura ve ödeme | Sipariş, mal kabul ve fatura üçlü eşleştirmesi; %2'yi aşan fark ödemeyi bloke eder | Eşleşme ve ödeme kaydı |
-| 9 | Karne | Teslim, kalite ve saha sonucu karneye işlenir, seviye güncellenir | Karne kaydı |
-
-- **Canlı demo:** https://solchain-b2b.vercel.app (sağ üstteki **TR / EN** düğmesiyle dil değişir)
-- **Solana:** Zincire yalnızca kanıt yazılır (kayıt türü, sipariş numarası, SHA-256 özeti); ticari veri ve para zincire yazılmaz. Phantom cüzdan devnet'te bağlandığında her adım Memo programıyla gerçek devnet işlemi olarak yazılır; cüzdan bağlı değilken kayıtlar "simülasyon" olarak işaretlenir.
-- **Ödeme:** Türkiye'de para TL olarak lisanslı ödeme kuruluşunda tutulur; demo bu adımı simüle eder.
-- Tüm firmalar, tutarlar ve kayıtlar örnek veridir.

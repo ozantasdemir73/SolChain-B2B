@@ -1,0 +1,20 @@
+[package]
+name = "solchain-proof"
+version = "0.1.0"
+description = "SolChain B2B proof program: signed, hash-only records of procurement steps"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "solchain_proof"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.30.1"
