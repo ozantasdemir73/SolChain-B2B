@@ -273,6 +273,37 @@ code.h{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
 .dbm h3{font-size:15px;margin:18px 0 4px;font-family:var(--display)}
 .dbm a{color:var(--brand)}
 .dbm .lnk{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+.pw{position:fixed;inset:0;z-index:150;background:var(--bg);color:var(--fg);overflow:auto;font-family:var(--body)}
+.pw header{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 22px;background:var(--nav);color:var(--nav-fg)}
+.pw header b{font-family:var(--display);font-size:17px;color:#fff}
+.pw header .sp{flex:1}
+.pw header button{background:var(--nav-act);color:var(--nav-fg);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+.pw header button:hover{color:#fff}
+.pw main{max-width:1120px;margin:0 auto;padding:22px}
+.pw h1{font-family:var(--display);font-size:24px;margin:0 0 4px}
+.pw .lead{color:var(--muted);margin:0 0 18px;font-size:14px}
+.pw .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.pw .card h2{font-family:var(--display);font-size:17px;margin:0 0 10px}
+.pw .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:800px){.pw .g4{grid-template-columns:1fr 1fr}}
+.pw label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+.pw input,.pw select{width:100%;box-sizing:border-box;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--fg);font:inherit;font-size:14px}
+.pw table{width:100%;border-collapse:collapse;font-size:13px}
+.pw th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:7px 6px}
+.pw td{border-bottom:1px solid var(--soft);padding:8px 6px;vertical-align:top}
+.pw .pl{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;white-space:nowrap;background:var(--soft);color:var(--muted)}
+.pw .pl.good{background:var(--ok-soft);color:var(--ok)}.pw .pl.wait{background:var(--accent-soft);color:var(--accent)}.pw .pl.badp{background:var(--bad-soft);color:var(--bad)}
+.pw .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pw .acts input{width:90px}
+.pw .sm{font-size:12px;color:var(--muted)}
+.pw .lnk{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+.pw .tl{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted)}
+.pw .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+@media(max-width:800px){.pw .kp{grid-template-columns:1fr 1fr}}
+.pw .kp div{background:var(--raised);border:1px solid var(--soft);border-radius:8px;padding:8px 10px}
+.pw .kp span{display:block;font-size:11px;color:var(--muted)}.pw .kp b{font-size:17px}
+.pw .msg{display:none;margin:8px 0;padding:8px 10px;border-radius:6px;font-size:13px}.pw .msg.err{display:block;background:var(--bad-soft);color:var(--bad)}.pw .msg.ok{display:block;background:var(--ok-soft);color:var(--ok)}
+.dbdemo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:140;background:var(--accent);color:#fff;border:0;border-radius:99px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .dbm .vbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;background:var(--raised)}
 </style>
 </head>
@@ -1307,16 +1338,17 @@ function loadProfile(){
   return db.from('profiles').select('id,full_name,role,company_id').eq('id',user.id).maybeSingle().then(function(r){
     if(r.error)throw r.error;prof=r.data;if(!prof){company=null;return null}
     return db.from('companies').select('id,name,kind,sector').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
-function loadOrders(){
+function loadOrders(){if(!SAVE_DEMO)return Promise.resolve();
   return db.from('orders').select('id,order_no,data').not('data','is',null).order('created_at',{ascending:true}).then(function(r){
     if(r.error)throw r.error;ids={};r.data.forEach(function(x){ids[x.order_no]=x.id});saved=r.data.length;
     var n=window.scApp?window.scApp.restore(r.data.map(function(x){return x.data})):0;if(n)toast(T.loaded(n))})}
 function start(session){
   user=session?session.user:null;ready=false;prof=null;company=null;ids={};ui();
   if(!user)return;
-  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
+  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true;autoWs()});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
 
 var last=null;
+function autoWs(){var d=false;try{d=localStorage.getItem('scDemo')==='1'}catch(e){}if(d)demoChip();else showWs()}
 db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
 try{var u=new URL(location.href);if(u.searchParams.has('code')){setTimeout(function(){u.searchParams.delete('code');history.replaceState(null,'',u.toString())},1500)}}catch(e){}
 
@@ -1328,15 +1360,16 @@ function waitChain(t){return new Promise(function(res){var n=0;(function w(){if(
 function insertStep(oid,t){
   return db.from('order_steps').insert({order_id:oid,company_id:company.id,step:String(t.ix).slice(0,48),note:t.note||null,signer:t.who||null,
     record_hash:window.scApp.hash(t),tx_signature:t.sig||null,network:t.onchain?'devnet':'simulation'}).then(function(r){if(r.error)throw r.error})}
+var SAVE_DEMO=false;
 window.scDb={step:function(t,o){
-  if(!ready||!company)return;
+  if(!SAVE_DEMO||!ready||!company)return;
   var p=(chains[o.id]||Promise.resolve()).then(function(){return new Promise(function(r){setTimeout(r,300)})}).then(function(){return saveOrder(o)});
   chains[o.id]=p.catch(function(){});
   p.then(function(oid){return waitChain(t).then(function(){return insertStep(oid,t)})}).catch(function(e){console.error('[SolChain db]',e);toast(T.errSave+esc(e.message||e))})}};
 
 /* ---- modal ---- */
 var ov=null;
-function close(){if(ov){ov.remove();ov=null}}
+function close(){if(ov){ov.remove();ov=null}if(pw&&company)refreshWs()}
 function shell(inner){close();ov=document.createElement('div');ov.className='dbov';ov.innerHTML='<div class="dbm" role="dialog" aria-modal="true"><button class="x" aria-label="'+T.close+'">×</button>'+inner+'<div class="msg" id="dbMsg"></div></div>';
   document.body.appendChild(ov);ov.querySelector('.x').onclick=close;ov.onclick=function(e){if(e.target===ov)close()};
   var f=ov.querySelector('input');if(f)f.focus()}
@@ -1362,16 +1395,117 @@ function open(){
     document.getElementById('dbO').onsubmit=function(e){e.preventDefault();var c=v('dbC'),n=v('dbN');if(c.length<2||n.length<2)return msg(T.need);
       busy(true);db.rpc('create_company_and_profile',{p_company:c,p_kind:v('dbK'),p_full_name:n,p_role:'admin'}).then(function(r){
         if(r.error){busy(false);return msg(r.error.message)}
-        var se=v('dbSe');return (se?db.from('companies').update({sector:se}).eq('id',r.data):Promise.resolve()).then(function(){return loadProfile()}).then(function(){ui();ready=true;close();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
+        var se=v('dbSe');return (se?db.from('companies').update({sector:se}).eq('id',r.data):Promise.resolve()).then(function(){return loadProfile()}).then(function(){ui();ready=true;close();autoWs();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
     return}
-  shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd><dt>'+T.saved_l+'</dt><dd>'+saved+'</dd></dl>'+
-    '<div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button><button class="btn br" type="button" id="dbComp">'+D.comp+'</button></div>'+
+  shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd></dl>'+
+    '<div class="row"><button class="btn br" type="button" id="dbWs">'+W.title+'</button></div><div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button><button class="btn br" type="button" id="dbComp">'+D.comp+'</button></div>'+
     '<div class="row">'+(company.kind==='supplier'?'<button class="btn br" type="button" id="dbBuy">'+D.buyers+'</button>':'<button class="btn br" type="button" id="dbSup">'+D.sups+'</button>')+(admin?'<button class="btn br" type="button" id="dbQ">'+D.queue+'</button>':'')+'</div>'+
     '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="dbCh" style="width:auto;margin-top:3px"'+(window.scApp&&window.scApp.chainOn()?' checked':'')+'><span>'+D.chainLbl+'</span></label>'+'<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn" type="button" id="dbCl">'+T.close+'</button></div>');
   document.getElementById('dbOut').onclick=function(){db.auth.signOut().then(function(){location.reload()})};
-  document.getElementById('dbDocs').onclick=docs;document.getElementById('dbComp').onclick=function(){compliance(company.id,company.name,true)};if(document.getElementById('dbBuy'))document.getElementById('dbBuy').onclick=buyers;if(document.getElementById('dbSup'))document.getElementById('dbSup').onclick=suppliersWin;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
+  document.getElementById('dbWs').onclick=function(){close();showWs()};document.getElementById('dbDocs').onclick=docs;document.getElementById('dbComp').onclick=function(){compliance(company.id,company.name,true)};if(document.getElementById('dbBuy'))document.getElementById('dbBuy').onclick=buyers;if(document.getElementById('dbSup'))document.getElementById('dbSup').onclick=suppliersWin;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
   if(admin)document.getElementById('dbQ').onclick=queue;
   document.getElementById('dbCl').onclick=close}
+
+/* ---- pilot workspace: real orders, steps and scorecards ---- */
+var W={
+ en:{title:'Pilot workspace',lead:'Only your real data. The demo with sample suppliers is kept apart.',demo:'Open demo',back:'Back to pilot workspace',demoChip:'Demo · sample data — back to pilot workspace',acct:'Account',
+  newOrder:'New order',supplier:'Supplier',buyer:'Buyer',orderNo:'Order no.',material:'Material',qty:'Quantity',unit:'Unit',price:'Unit price (TRY)',due:'Promised delivery',note:'Note',create:'Create order',
+  noLinked:'Connect a supplier first: Account → My suppliers.',orders:'Orders',noOrders:'No orders yet.',created:'Order created and sent to the supplier.',
+  st:{created:'Created',sent:'Waiting for supplier',confirmed:'Confirmed',rejected:'Rejected',shipped:'Shipped',received:'Received',accepted:'Accepted',disputed:'Disputed',cancelled:'Cancelled'},
+  confirm:'Confirm',reject:'Reject',ship:'Mark shipped',receive:'Record receipt',recvQty:'Received',recvDate:'Date',accept:'Accept quality',dispute:'Dispute',cancel:'Cancel',history:'History',saved:'Step recorded.',
+  cards:'Supplier scorecards',myCard:'My scorecard',cardsSub:'Calculated only from real orders on SolChain, across all buyers. With fewer than 3 deliveries the score is not shown.',
+  otif:'On time & in full',quality:'Quality acceptance',confH:'Avg. confirmation',docs:'Required documents',dels:'Deliveries',notEnough:'Not enough data yet',h:' h',noSup:'No connected suppliers yet.',
+  hashT:'Record hash (SHA-256)'},
+ tr:{title:'Pilot alanı',lead:'Yalnızca gerçek verileriniz. Örnek tedarikçili demo ayrı tutulur.',demo:'Demoyu aç',back:'Pilot alanına dön',demoChip:'Demo · örnek veri — Pilot alanına dön',acct:'Hesap',
+  newOrder:'Yeni sipariş',supplier:'Tedarikçi',buyer:'Alıcı',orderNo:'Sipariş no.',material:'Malzeme',qty:'Miktar',unit:'Birim',price:'Birim fiyat (TL)',due:'Söz verilen teslim',note:'Not',create:'Siparişi oluştur',
+  noLinked:'Önce bir tedarikçi bağlayın: Hesap → Tedarikçilerim.',orders:'Siparişler',noOrders:'Henüz sipariş yok.',created:'Sipariş oluşturuldu ve tedarikçiye gönderildi.',
+  st:{created:'Oluşturuldu',sent:'Tedarikçi onayı bekleniyor',confirmed:'Onaylandı',rejected:'Reddedildi',shipped:'Sevk edildi',received:'Teslim alındı',accepted:'Kabul edildi',disputed:'İtiraz edildi',cancelled:'İptal edildi'},
+  confirm:'Onayla',reject:'Reddet',ship:'Sevk edildi',receive:'Teslim alındı',recvQty:'Gelen',recvDate:'Tarih',accept:'Kaliteyi kabul et',dispute:'İtiraz et',cancel:'İptal et',history:'Geçmiş',saved:'Adım kaydedildi.',
+  cards:'Tedarikçi karneleri',myCard:'Karnem',cardsSub:'Yalnızca SolChain’deki gerçek siparişlerden, tüm alıcılar üzerinden hesaplanır. 3’ten az teslimatta puan gösterilmez.',
+  otif:'Zamanında ve tam',quality:'Kalite kabulü',confH:'Ort. onay süresi',docs:'Zorunlu belgeler',dels:'Teslimat',notEnough:'Henüz yeterli veri yok',h:' sa',noSup:'Henüz bağlı tedarikçi yok.',
+  hashT:'Kayıt özeti (SHA-256)'}}[L==='tr'?'tr':'en'];
+var pw=null,chip=null,LINKS=[];
+function nf(x,d){return x==null?'–':Number(x).toLocaleString(L==='tr'?'tr-TR':'en-US',{maximumFractionDigits:d==null?2:d})}
+function stCls(s){return s==='accepted'?'good':s==='rejected'||s==='disputed'||s==='cancelled'?'badp':s==='sent'||s==='received'?'wait':''}
+function pmsg(t,ok){var m=document.getElementById('pwMsg');if(m){m.className='msg '+(ok?'ok':'err');m.textContent=t;if(ok)setTimeout(function(){if(m.textContent===t)m.className='msg'},4000)}}
+function demoChip(){if(pw){pw.remove();pw=null}if(chip)return;chip=document.createElement('button');chip.className='dbdemo';chip.type='button';chip.textContent=W.demoChip;
+  chip.onclick=function(){try{localStorage.removeItem('scDemo')}catch(e){}chip.remove();chip=null;showWs()};document.body.appendChild(chip)}
+function showWs(){
+  if(!company)return;if(chip){chip.remove();chip=null}
+  var buyer=company.kind!=='supplier';
+  if(!pw){pw=document.createElement('div');pw.className='pw';document.body.appendChild(pw)}
+  pw.innerHTML='<header><b>SolChain B2B</b><span>· '+esc(W.title)+'</span><span class="sp"></span><span>'+esc(company.name)+'</span>'+
+    '<button type="button" id="pwDocs">'+D.docs+'</button><button type="button" id="pwComp">'+D.comp+'</button>'+
+    (buyer?'<button type="button" id="pwSup">'+D.sups+'</button>':'<button type="button" id="pwBuy">'+D.buyers+'</button>')+
+    (admin?'<button type="button" id="pwQ">'+D.queue+'</button>':'')+'<button type="button" id="pwDemo">'+W.demo+'</button><button type="button" id="pwAcct">'+W.acct+'</button></header>'+
+    '<main><h1>'+esc(W.title)+'</h1><p class="lead">'+esc(W.lead)+'</p><div class="msg" id="pwMsg"></div>'+
+    (buyer?'<section class="card"><h2>'+W.newOrder+'</h2><div id="pwNew" class="sm">…</div></section>':'')+
+    '<section class="card"><h2>'+W.orders+'</h2><div id="pwOrders" class="sm">…</div></section>'+
+    '<section class="card"><h2>'+(buyer?W.cards:W.myCard)+'</h2><p class="sm" style="margin:0 0 6px">'+W.cardsSub+'</p><div id="pwCards" class="sm">…</div></section></main>';
+  document.getElementById('pwDocs').onclick=docs;
+  document.getElementById('pwComp').onclick=function(){compliance(company.id,company.name,true)};
+  if(buyer)document.getElementById('pwSup').onclick=suppliersWin;else document.getElementById('pwBuy').onclick=buyers;
+  if(admin)document.getElementById('pwQ').onclick=queue;
+  document.getElementById('pwAcct').onclick=open;
+  document.getElementById('pwDemo').onclick=function(){try{localStorage.setItem('scDemo','1')}catch(e){}demoChip()};
+  refreshWs()}
+function refreshWs(){
+  if(!pw)return;var buyer=company.kind!=='supplier';
+  var lp=buyer?db.from('supplier_links').select('supplier_company_id,supplier:companies!supplier_links_supplier_company_id_fkey(name)').eq('buyer_company_id',company.id).eq('status','active'):Promise.resolve({data:[]});
+  lp.then(function(r){LINKS=(r.data||[]).filter(function(x){return x.supplier_company_id});if(buyer)newForm();cards()});
+  wsOrders()}
+function newForm(){
+  var box=document.getElementById('pwNew');if(!box)return;
+  if(!LINKS.length){box.textContent=W.noLinked;return}
+  var d=new Date();d.setDate(d.getDate()+14);var due=d.toISOString().slice(0,10);
+  box.className='';box.innerHTML='<form id="pwF"><div class="g4">'+
+    '<div><label for="pS">'+W.supplier+'</label><select id="pS">'+LINKS.map(function(x){return '<option value="'+x.supplier_company_id+'">'+esc(x.supplier&&x.supplier.name||'–')+'</option>'}).join('')+'</select></div>'+
+    '<div><label for="pN">'+W.orderNo+'</label><input id="pN" maxlength="32" required></div>'+
+    '<div style="grid-column:span 2"><label for="pM">'+W.material+'</label><input id="pM" maxlength="160" required></div>'+
+    '<div><label for="pQ">'+W.qty+'</label><input id="pQ" type="number" min="0.001" step="any" required></div>'+
+    '<div><label for="pU">'+W.unit+'</label><input id="pU" value="ton" maxlength="16"></div>'+
+    '<div><label for="pP">'+W.price+'</label><input id="pP" type="number" min="0" step="0.01" required></div>'+
+    '<div><label for="pD">'+W.due+'</label><input id="pD" type="date" value="'+due+'" required></div>'+
+    '<div style="grid-column:span 3"><label for="pT">'+W.note+'</label><input id="pT" maxlength="300"></div>'+
+    '<div style="align-self:end"><button class="btn br" type="submit" style="width:100%">'+W.create+'</button></div></div></form>';
+  db.from('trade_orders').select('id',{count:'exact',head:true}).eq('buyer_company_id',company.id).then(function(r){var n=(r.count||0)+1;var e=document.getElementById('pN');if(e&&!e.value)e.value='P-'+String(new Date().getFullYear()).slice(2)+'-'+String(n).padStart(3,'0')});
+  document.getElementById('pwF').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;
+    db.rpc('create_trade_order',{p_supplier:v('pS'),p_order_no:v('pN'),p_material:v('pM'),p_qty:+v('pQ'),p_unit:v('pU'),p_price:+v('pP'),p_due:v('pD'),p_note:v('pT')||null}).then(function(r){
+      b.disabled=false;if(r.error)return pmsg(r.error.message);pmsg(W.created,true);e.target.reset();document.getElementById('pN').value='';refreshWs()})}}
+function wsOrders(){
+  var buyer=company.kind!=='supplier';
+  db.from('trade_orders').select('*,buyer:companies!trade_orders_buyer_company_id_fkey(name),supplier:companies!trade_orders_supplier_company_id_fkey(name),trade_events(id,kind,qty,event_date,note,record_hash,created_at)').order('created_at',{ascending:false}).then(function(r){
+    var box=document.getElementById('pwOrders');if(!box)return;if(r.error){box.textContent=r.error.message;return}
+    if(!r.data.length){box.textContent=W.noOrders;return}
+    var today=new Date().toISOString().slice(0,10);
+    box.className='';box.innerHTML='<table><thead><tr><th>'+W.orderNo+'</th><th>'+(buyer?W.supplier:W.buyer)+'</th><th>'+W.material+'</th><th>'+W.qty+'</th><th>'+W.due+'</th><th></th><th></th></tr></thead><tbody>'+
+      r.data.map(function(o){var me=o.buyer_company_id===company.id,a='';
+        if(!me&&o.status==='sent')a='<button class="btn br" data-k="confirmed">'+W.confirm+'</button><button class="btn bad" data-k="rejected">'+W.reject+'</button>';
+        if(!me&&o.status==='confirmed')a='<button class="btn br" data-k="shipped">'+W.ship+'</button>';
+        if(me&&o.status==='shipped')a='<input class="rq" type="number" step="any" min="0" value="'+o.quantity+'" title="'+W.recvQty+'"><input class="rd" type="date" value="'+today+'" max="'+today+'" style="width:140px" title="'+W.recvDate+'"><button class="btn br" data-k="received">'+W.receive+'</button>';
+        if(me&&o.status==='received')a='<button class="btn br" data-k="accepted">'+W.accept+'</button><button class="btn bad" data-k="disputed">'+W.dispute+'</button>';
+        if(me&&(o.status==='sent'||o.status==='confirmed'))a+='<button class="btn" data-k="cancelled">'+W.cancel+'</button>';
+        var ev=(o.trade_events||[]).sort(function(x,y){return x.id-y.id});
+        return '<tr data-o="'+o.id+'"><td><b>'+esc(o.order_no)+'</b><br><button class="lnk sm" type="button" data-h="'+o.id+'">'+W.history+' ('+ev.length+')</button></td><td>'+esc(me?(o.supplier&&o.supplier.name):(o.buyer&&o.buyer.name))+'</td><td>'+esc(o.material)+'</td><td>'+nf(o.quantity,3)+' '+esc(o.unit)+'<br><span class="sm">'+nf(o.unit_price)+' TL</span></td><td>'+esc(o.due_date)+'</td>'+
+          '<td><span class="pl '+stCls(o.status)+'">'+esc(W.st[o.status]||o.status)+'</span></td><td><div class="acts">'+a+'</div></td></tr>'+
+          '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="tl">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){var t=box.querySelector('[data-hr="'+b.dataset.h+'"]');t.hidden=!t.hidden}});
+    box.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){var tr=b.closest('tr'),q=tr.querySelector('.rq'),d=tr.querySelector('.rd');b.disabled=true;
+      db.rpc('trade_step',{p_order:tr.dataset.o,p_kind:b.dataset.k,p_qty:q?+q.value:null,p_date:d?d.value:null,p_note:null}).then(function(r){
+        if(r.error){b.disabled=false;return pmsg(r.error.message)}pmsg(W.saved,true);wsOrders();cards()})}})})}
+function cards(){
+  var box=document.getElementById('pwCards');if(!box)return;var buyer=company.kind!=='supplier';
+  var list=buyer?LINKS.map(function(x){return {id:x.supplier_company_id,name:x.supplier&&x.supplier.name}}):[{id:company.id,name:company.name}];
+  if(!list.length){box.textContent=W.noSup;return}
+  Promise.all(list.map(function(x){return db.rpc('supplier_scorecard',{p_supplier:x.id}).then(function(r){return {x:x,r:r}})})).then(function(res){
+    box.className='';box.innerHTML=res.map(function(o){var c=o.r.data&&o.r.data[0];if(o.r.error||!c)return '<p>'+esc(o.x.name)+': '+esc(o.r.error?o.r.error.message:'–')+'</p>';
+      var en=c.enough_data;
+      return '<div style="margin-bottom:14px"><b>'+esc(o.x.name)+'</b> '+(en?'':'<span class="pl wait">'+W.notEnough+'</span>')+'<div class="kp">'+
+        '<div><span>'+W.otif+'</span><b>'+(en&&c.otif_pct!=null?nf(c.otif_pct,1)+'%':'–')+'</b><span>'+c.on_time+'/'+c.deliveries+' · '+c.in_full+'/'+c.deliveries+'</span></div>'+
+        '<div><span>'+W.quality+'</span><b>'+(en&&c.quality_pct!=null?nf(c.quality_pct,1)+'%':'–')+'</b><span>'+c.quality_ok+'/'+c.quality_decided+'</span></div>'+
+        '<div><span>'+W.confH+'</span><b>'+(c.confirm_hours!=null?nf(c.confirm_hours,1)+W.h:'–')+'</b></div>'+
+        '<div><span>'+W.docs+'</span><b>'+c.docs_ok+'/'+c.docs_required+'</b></div>'+
+        '<div><span>'+W.dels+'</span><b>'+c.deliveries+'</b><span>'+c.orders_total+' '+W.orders.toLowerCase()+'</span></div></div></div>'}).join('')})}
 
 /* ---- sectors, requirements, compliance, supplier links ---- */
 var REQS=null;
