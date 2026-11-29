@@ -146,6 +146,11 @@ Built for the Dev3pack Türkiye hackathon; the repository history starts on 26 N
 
 ## Team
 
-- [Name Surname] · [role]
-- [Name Surname] · [role]
-- Contact: [e-mail]
+| Name | Role |
+|---|---|
+| Şeyda Korkmaz | Founder · AI and software support |
+| Ozan Efe Taşdemir | AI and software |
+| Mustafa Emin Sucu | AI and software |
+| Ecrin Çukurluoğlu | Project support |
+
+Contact: krkmzseyda1@gmail.com · ozantasdemir73@gmail.com
