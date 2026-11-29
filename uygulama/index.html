@@ -1173,6 +1173,7 @@ window.scApp={
  wallet:function(){return !!CHAIN.pk},
  anchor:function(id,step,hex,cb){if(!CHAIN.pk)return false;var t={sig:'',ix:step,order:id,who:'',note:'',time:new Date(),fixedHash:hex,pending:true};
    chainQueue(t,{});var n=0;(function w(){if(t.pending&&n++<240)return setTimeout(w,500);if(t.onchain)cb(t.sig)})();return true},
+ sectors:function(){return Object.keys(CATS).map(function(k){return {id:k,name:CATS[k].name}})},
  suppliers:function(){return SUPS.map(function(s){return {id:s.id,name:supName(s,st.kCat||'metal')}})},
  setDocs:function(list){var m={};list.forEach(function(d){(m[d.ref]=m[d.ref]||[]).push(d)});DOCS=m;render();if(st.drawer)drawSup()},
  chainOn:function(){return SC_CHAIN}};
@@ -1254,7 +1255,15 @@ var D={
   types:{activity_certificate:'Activity certificate (chamber)',sgk_no_debt:'SGK no-debt letter',tax_certificate:'Tax certificate',tse_certificate:'TSE certificate',iso_certificate:'ISO certificate',lab_report:'Laboratory report',accreditation:'Accreditation certificate',bank_guarantee:'Bank guarantee letter',other:'Other'},
   st:{pending:'Pending check',verified:'Verified',rejected:'Rejected',expired:'Expired'},
   methods:{edevlet_barcode:'e-Devlet barcode check',tse_query:'TSE certificate query',turkak_list:'TÜRKAK accreditation list',issuer_contact:'Confirmed with the issuer',manual:'Manual review'},
-  none:'No documents yet.',add:'Upload a document',type:'Document type',ownerSel:'Whose document is it?',ownCo:'Our company',chainLbl:'Sign steps with my own Solana wallet (Phantom, devnet). Advanced; customers do not need this.',issuer:'Issued by',no:'Document number',barcode:'e-Devlet barcode (if any)',issued:'Issue date',until:'Valid until',file:'File (PDF, PNG or JPG, max 10 MB)',upload:'Upload',
+  none:'No documents yet.',add:'Upload a document',type:'Document type',ownerSel:'Whose document is it?',
+  sector:'Sector',sectorPick:'Choose your sector',req:'Which requirement does it meet?',reqNone:'(not in the checklist)',
+  comp:'Compliance',compSub:'Documents your sector requires. "OK" means verified by SolChain and still valid.',
+  cst:{ok:'OK',missing:'Missing',pending:'Pending check',expired:'Expired',too_old:'Not recent enough'},reqd:'Required',rec:'Recommended',maxAge:function(n){return 'issued in the last '+n+' days'},
+  saveSector:'Save sector',score:function(a,b){return a+' of '+b+' required documents OK'},
+  sups:'My suppliers',supsSub:'Invite a supplier by email. When they sign up with that email and accept, you see their verified documents and compliance status. You never see their files.',
+  inv:'Supplier email',invite:'Invite',invited:function(e){return 'Invitation saved. Ask your supplier to sign up at '+location.origin+location.pathname+' with '+e+', then accept it from the Account window.'},
+  lst:{invited:'Invited',active:'Connected',ended:'Ended'},end:'Remove',view:'Compliance',noSups:'No suppliers yet.',
+  buyers:'Invitations and buyers',buyersSub:'Manufacturers that invited you. Accepting shares your verified documents and compliance status with them (never the files).',accept:'Accept',noBuyers:'No invitations yet.',ownCo:'Our company',chainLbl:'Sign steps with my own Solana wallet (Phantom, devnet). Advanced; customers do not need this.',issuer:'Issued by',no:'Document number',barcode:'e-Devlet barcode (if any)',issued:'Issue date',until:'Valid until',file:'File (PDF, PNG or JPG, max 10 MB)',upload:'Upload',
   open:'Open file',daysLeft:function(n){return n<0?'expired '+(-n)+' days ago':n+' days left'},own:'Own',
   uploaded:'Document uploaded. It stays "Pending check" until SolChain staff verify it.',anchored:'File fingerprint written to Solana devnet.',
   tooBig:'File must be PDF, PNG or JPG and at most 10 MB.',
@@ -1266,7 +1275,15 @@ var D={
   types:{activity_certificate:'Faaliyet belgesi (oda)',sgk_no_debt:'SGK borcu yoktur yazısı',tax_certificate:'Vergi levhası',tse_certificate:'TSE belgesi',iso_certificate:'ISO belgesi',lab_report:'Laboratuvar raporu',accreditation:'Akreditasyon belgesi',bank_guarantee:'Banka teminat mektubu',other:'Diğer'},
   st:{pending:'Kontrol bekliyor',verified:'Doğrulandı',rejected:'Reddedildi',expired:'Süresi doldu'},
   methods:{edevlet_barcode:'e-Devlet barkod doğrulama',tse_query:'TSE belge sorgulama',turkak_list:'TÜRKAK akreditasyon listesi',issuer_contact:'Belgeyi veren kurumla teyit',manual:'Elle inceleme'},
-  none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',ownerSel:'Belge kime ait?',ownCo:'Kendi şirketimiz',chainLbl:'Adımları kendi Solana cüzdanımla imzala (Phantom, devnet). İleri seviye; müşterilerin buna ihtiyacı yok.',issuer:'Veren kurum',no:'Belge numarası',barcode:'e-Devlet barkodu (varsa)',issued:'Veriliş tarihi',until:'Geçerlilik sonu',file:'Dosya (PDF, PNG veya JPG, en fazla 10 MB)',upload:'Yükle',
+  none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',ownerSel:'Belge kime ait?',
+  sector:'Sektör',sectorPick:'Sektörünüzü seçin',req:'Hangi şartı karşılıyor?',reqNone:'(kontrol listesinde yok)',
+  comp:'Belge uyumu',compSub:'Sektörünüzün istediği belgeler. "Tamam", SolChain tarafından doğrulanmış ve süresi geçmemiş demektir.',
+  cst:{ok:'Tamam',missing:'Eksik',pending:'Kontrol bekliyor',expired:'Süresi doldu',too_old:'Güncel değil'},reqd:'Zorunlu',rec:'Önerilen',maxAge:function(n){return 'son '+n+' gün içinde alınmış'},
+  saveSector:'Sektörü kaydet',score:function(a,b){return b+' zorunlu belgeden '+a+' tamam'},
+  sups:'Tedarikçilerim',supsSub:'Tedarikçinizi e-postasıyla davet edin. O e-postayla kaydolup daveti kabul edince doğrulanmış belgelerini ve uyum durumunu görürsünüz. Dosyalarını göremezsiniz.',
+  inv:'Tedarikçi e-postası',invite:'Davet et',invited:function(e){return 'Davet kaydedildi. Tedarikçinizden '+location.origin+location.pathname+' adresinde '+e+' ile kaydolmasını ve Hesap penceresinden daveti kabul etmesini isteyin.'},
+  lst:{invited:'Davet edildi',active:'Bağlı',ended:'Sonlandı'},end:'Kaldır',view:'Uyum',noSups:'Henüz tedarikçi yok.',
+  buyers:'Davetler ve alıcılar',buyersSub:'Sizi davet eden üreticiler. Kabul ederseniz doğrulanmış belgeleriniz ve uyum durumunuz onlarla paylaşılır (dosyalar asla paylaşılmaz).',accept:'Kabul et',noBuyers:'Henüz davet yok.',ownCo:'Kendi şirketimiz',chainLbl:'Adımları kendi Solana cüzdanımla imzala (Phantom, devnet). İleri seviye; müşterilerin buna ihtiyacı yok.',issuer:'Veren kurum',no:'Belge numarası',barcode:'e-Devlet barkodu (varsa)',issued:'Veriliş tarihi',until:'Geçerlilik sonu',file:'Dosya (PDF, PNG veya JPG, en fazla 10 MB)',upload:'Yükle',
   open:'Dosyayı aç',daysLeft:function(n){return n<0?(-n)+' gün önce doldu':n+' gün kaldı'},own:'Kendi',
   uploaded:'Belge yüklendi. SolChain ekibi doğrulayana kadar "Kontrol bekliyor" görünür.',anchored:'Dosyanın parmak izi Solana devnet\'e yazıldı.',
   tooBig:'Dosya PDF, PNG veya JPG olmalı ve 10 MB\'ı geçmemeli.',
@@ -1289,7 +1306,7 @@ db=window.supabase.createClient('https://drgzzksnpwsunvtdbxsh.supabase.co','sb_p
 function loadProfile(){
   return db.from('profiles').select('id,full_name,role,company_id').eq('id',user.id).maybeSingle().then(function(r){
     if(r.error)throw r.error;prof=r.data;if(!prof){company=null;return null}
-    return db.from('companies').select('id,name,kind').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
+    return db.from('companies').select('id,name,kind,sector').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
 function loadOrders(){
   return db.from('orders').select('id,order_no,data').not('data','is',null).order('created_at',{ascending:true}).then(function(r){
     if(r.error)throw r.error;ids={};r.data.forEach(function(x){ids[x.order_no]=x.id});saved=r.data.length;
@@ -1339,21 +1356,67 @@ function open(){
   if(!prof){
     shell('<h2>'+T.obTitle+'</h2><p>'+T.obSub+'</p><form id="dbO"><label for="dbC">'+T.company+'</label><input id="dbC" maxlength="120" required>'+
       '<label for="dbK">'+T.kind+'</label><select id="dbK"><option value="manufacturer">'+T.mfr+'</option><option value="supplier">'+T.sup+'</option></select>'+
-      '<label for="dbN">'+T.name+'</label><input id="dbN" maxlength="80" autocomplete="name" required>'+
+      '<label for="dbSe">'+D.sector+'</label><select id="dbSe">'+sectorOpts(null)+'</select>'+'<label for="dbN">'+T.name+'</label><input id="dbN" maxlength="80" autocomplete="name" required>'+
       '<div class="row"><button class="btn br" type="submit">'+T.save+'</button><button class="btn" type="button" id="dbOut">'+T.out+'</button></div></form>');
     document.getElementById('dbOut').onclick=function(){db.auth.signOut();close()};
     document.getElementById('dbO').onsubmit=function(e){e.preventDefault();var c=v('dbC'),n=v('dbN');if(c.length<2||n.length<2)return msg(T.need);
       busy(true);db.rpc('create_company_and_profile',{p_company:c,p_kind:v('dbK'),p_full_name:n,p_role:'admin'}).then(function(r){
         if(r.error){busy(false);return msg(r.error.message)}
-        return loadProfile().then(function(){ui();ready=true;close();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
+        var se=v('dbSe');return (se?db.from('companies').update({sector:se}).eq('id',r.data):Promise.resolve()).then(function(){return loadProfile()}).then(function(){ui();ready=true;close();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
     return}
   shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd><dt>'+T.saved_l+'</dt><dd>'+saved+'</dd></dl>'+
-    '<div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button>'+(admin?'<button class="btn br" type="button" id="dbQ">'+D.queue+'</button>':'')+'</div>'+
+    '<div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button><button class="btn br" type="button" id="dbComp">'+D.comp+'</button></div>'+
+    '<div class="row">'+(company.kind==='supplier'?'<button class="btn br" type="button" id="dbBuy">'+D.buyers+'</button>':'<button class="btn br" type="button" id="dbSup">'+D.sups+'</button>')+(admin?'<button class="btn br" type="button" id="dbQ">'+D.queue+'</button>':'')+'</div>'+
     '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="dbCh" style="width:auto;margin-top:3px"'+(window.scApp&&window.scApp.chainOn()?' checked':'')+'><span>'+D.chainLbl+'</span></label>'+'<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn" type="button" id="dbCl">'+T.close+'</button></div>');
   document.getElementById('dbOut').onclick=function(){db.auth.signOut().then(function(){location.reload()})};
-  document.getElementById('dbDocs').onclick=docs;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
+  document.getElementById('dbDocs').onclick=docs;document.getElementById('dbComp').onclick=function(){compliance(company.id,company.name,true)};if(document.getElementById('dbBuy'))document.getElementById('dbBuy').onclick=buyers;if(document.getElementById('dbSup'))document.getElementById('dbSup').onclick=suppliersWin;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
   if(admin)document.getElementById('dbQ').onclick=queue;
   document.getElementById('dbCl').onclick=close}
+
+/* ---- sectors, requirements, compliance, supplier links ---- */
+var REQS=null;
+function sectorOpts(sel){return '<option value="">'+D.sectorPick+'</option>'+(window.scApp?window.scApp.sectors():[]).map(function(x){return '<option value="'+x.id+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')}
+function reqName(x){return L==='tr'?x.name_tr:x.name_en}
+function loadReqs(){if(REQS)return Promise.resolve(REQS);return db.from('doc_requirements').select('*').order('sort').then(function(r){if(r.error)throw r.error;REQS=r.data;return REQS})}
+function fillReqs(){loadReqs().then(function(all){var el=document.getElementById('dR');if(!el)return;
+  all.filter(function(x){return x.sector==='*'||x.sector===company.sector}).forEach(function(x){var o=document.createElement('option');o.value=x.code;o.textContent=reqName(x)+(x.required?'':' · '+D.rec);el.appendChild(o)});
+  el.onchange=function(){var x=all.filter(function(q){return q.code===el.value})[0];if(x)document.getElementById('dT').value=x.doc_type}}).catch(function(e){console.error('[SolChain db]',e)})}
+function cpill(s){var c=s==='ok'?'verified':s==='pending'?'pending':'rejected';return '<span class="pl '+c+'">'+esc(D.cst[s]||s)+'</span>'}
+function compliance(cid,cname,own){
+  shell('<h2>'+D.comp+' · '+esc(cname||'')+'</h2><p>'+D.compSub+'</p>'+(own?'<div class="row" style="margin-top:0"><select id="dbSe2" style="flex:2">'+sectorOpts(company.sector)+'</select><button class="btn" type="button" id="dbSeS">'+D.saveSector+'</button></div>':'')+
+    '<div id="dbCL" class="sm" style="margin-top:12px">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
+  wide();document.getElementById('dbBk').onclick=own?open:suppliersWin;
+  if(own)document.getElementById('dbSeS').onclick=function(){var se=v('dbSe2')||null;db.from('companies').update({sector:se}).eq('id',company.id).then(function(r){if(r.error)return msg(r.error.message);company.sector=se;compliance(cid,cname,own)})};
+  db.rpc('company_compliance',{p_company:cid}).then(function(r){var box=document.getElementById('dbCL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
+    var req=r.data.filter(function(x){return x.required}),ok=req.filter(function(x){return x.state==='ok'}).length;
+    box.className='';box.innerHTML='<p><b>'+D.score(ok,req.length)+'</b></p><table><thead><tr><th>'+D.type+'</th><th></th><th>'+D.until+'</th><th></th></tr></thead><tbody>'+
+      r.data.map(function(x){return '<tr><td>'+esc(reqName(x))+(x.max_age_days?'<br><span class="sm">'+D.maxAge(x.max_age_days)+'</span>':'')+'</td><td class="sm">'+(x.required?D.reqd:D.rec)+'</td><td>'+esc(x.valid_until||'–')+'</td><td>'+cpill(x.state)+'</td></tr>'}).join('')+'</tbody></table>'})}
+function suppliersWin(){
+  shell('<h2>'+D.sups+'</h2><p>'+D.supsSub+'</p><form id="dbIv" class="row" style="margin-top:0"><input id="dbIe" type="email" placeholder="'+D.inv+'" style="flex:2" required><button class="btn br" type="submit">'+D.invite+'</button></form>'+
+    '<div id="dbSL" class="sm" style="margin-top:12px">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
+  wide();document.getElementById('dbBk').onclick=open;
+  document.getElementById('dbIv').onsubmit=function(e){e.preventDefault();var em=v('dbIe');if(!em)return msg(T.need);busy(true);
+    db.rpc('invite_supplier',{p_email:em}).then(function(r){busy(false);if(r.error)return msg(r.error.message);document.getElementById('dbIe').value='';msg(D.invited(em),true);loadLinks()})};
+  loadLinks()}
+function loadLinks(){
+  db.from('supplier_links').select('id,status,invited_email,created_at,supplier_company_id,supplier:companies!supplier_links_supplier_company_id_fkey(name,sector)').eq('buyer_company_id',company.id).neq('status','ended').order('created_at',{ascending:false}).then(function(r){
+    var box=document.getElementById('dbSL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
+    if(!r.data.length){box.textContent=D.noSups;return}
+    box.className='';box.innerHTML='<table><tbody>'+r.data.map(function(x){return '<tr><td><b>'+esc(x.supplier&&x.supplier.name?x.supplier.name:x.invited_email)+'</b><br><span class="sm">'+esc(x.invited_email)+'</span></td><td><span class="pl '+(x.status==='active'?'verified':'pending')+'">'+esc(D.lst[x.status])+'</span></td><td style="text-align:right;white-space:nowrap">'+
+      (x.status==='active'?'<button class="lnk" type="button" data-cv="'+x.supplier_company_id+'" data-cn="'+esc(x.supplier&&x.supplier.name||'')+'">'+D.view+'</button> · ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-cv]').forEach(function(b){b.onclick=function(){compliance(b.dataset.cv,b.dataset.cn,false)}});
+    box.querySelectorAll('[data-end]').forEach(function(b){b.onclick=function(){db.rpc('end_link',{p_link:b.dataset.end}).then(function(r){if(r.error)return msg(r.error.message);loadLinks()})}})})}
+function buyers(){
+  shell('<h2>'+D.buyers+'</h2><p>'+D.buyersSub+'</p><div id="dbBL" class="sm">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
+  wide();document.getElementById('dbBk').onclick=open;loadBuyers()}
+function loadBuyers(){
+  db.from('supplier_links').select('id,status,invited_email,created_at,buyer:companies!supplier_links_buyer_company_id_fkey(name)').neq('status','ended').order('created_at',{ascending:false}).then(function(r){
+    var box=document.getElementById('dbBL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
+    if(!r.data.length){box.textContent=D.noBuyers;return}
+    box.className='';box.innerHTML='<table><tbody>'+r.data.map(function(x){return '<tr><td><b>'+esc(x.buyer&&x.buyer.name||'–')+'</b><br><span class="sm">'+esc(x.invited_email)+'</span></td><td><span class="pl '+(x.status==='active'?'verified':'pending')+'">'+esc(D.lst[x.status])+'</span></td><td style="text-align:right;white-space:nowrap">'+
+      (x.status==='invited'?'<button class="btn br" type="button" data-acc="'+x.id+'">'+D.accept+'</button> ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-acc]').forEach(function(b){b.onclick=function(){b.disabled=true;db.rpc('accept_invite',{p_link:b.dataset.acc}).then(function(r){if(r.error){b.disabled=false;return msg(r.error.message)}loadBuyers()})}});
+    box.querySelectorAll('[data-end]').forEach(function(b){b.onclick=function(){db.rpc('end_link',{p_link:b.dataset.end}).then(function(r){if(r.error)return msg(r.error.message);loadBuyers()})}})})}
 
 /* ---- documents ---- */
 var admin=false;
@@ -1370,7 +1433,7 @@ function docs(){
     '<h3>'+D.add+'</h3><form id="dbD"><div class="g2">'+
     '<div><label for="dT">'+D.type+'</label><select id="dT">'+Object.keys(D.types).map(function(k){return '<option value="'+k+'">'+D.types[k]+'</option>'}).join('')+'</select></div>'+
     '<div><label for="dI">'+D.issuer+'</label><input id="dI" maxlength="120" required></div>'+
-    '<div><label for="dS">'+D.ownerSel+'</label><select id="dS"><option value="">'+D.ownCo+'</option>'+(window.scApp?window.scApp.suppliers():[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')+'</select></div>'+
+    '<div><label for="dR">'+D.req+'</label><select id="dR"><option value="">'+D.reqNone+'</option></select></div>'+(company.kind==='supplier'?'':'<div><label for="dS">'+D.ownerSel+'</label><select id="dS"><option value="">'+D.ownCo+'</option>'+(window.scApp?window.scApp.suppliers():[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')+'</select></div>')+
     '<div><label for="dN">'+D.no+'</label><input id="dN" maxlength="80"></div>'+
     '<div><label for="dB">'+D.barcode+'</label><input id="dB" maxlength="80"></div>'+
     '<div><label for="dF">'+D.file+'</label><input id="dF" type="file" accept="application/pdf,image/png,image/jpeg" required></div>'+
@@ -1378,7 +1441,7 @@ function docs(){
     '<div><label for="dU">'+D.until+'</label><input id="dU" type="date"></div></div>'+
     '<div class="row"><button class="btn br" type="submit">'+D.upload+'</button><button class="btn" type="button" id="dbBk">'+D.back+'</button></div></form>');
   wide();document.getElementById('dbBk').onclick=open;
-  loadDocs();
+  loadDocs();fillReqs();
   document.getElementById('dbD').onsubmit=function(e){e.preventDefault();upload()}}
 function supDocs(){if(!company||!window.scApp||!window.scApp.setDocs)return;db.from('documents_v').select('supplier_ref,doc_type,issuer,valid_until,days_left,effective_status').eq('company_id',company.id).not('supplier_ref','is',null).then(function(r){if(r.error)return console.error('[SolChain db]',r.error);window.scApp.setDocs(r.data.map(function(d){return {ref:d.supplier_ref,l:D.types[d.doc_type]||d.doc_type,iss:d.issuer,until:d.valid_until,left:d.days_left,s:d.effective_status,sl:D.st[d.effective_status]||d.effective_status}}))})}
 function loadDocs(){supDocs();
@@ -1399,7 +1462,7 @@ function upload(){
     sha=hex(h);path=company.id+'/'+crypto.randomUUID()+'.'+ext;
     return db.storage.from('documents').upload(path,f,{contentType:f.type,upsert:false})}).then(function(r){
     if(r.error)throw r.error;
-    return db.from('documents').insert({company_id:company.id,supplier_ref:v('dS')||null,supplier_name:v('dS')?document.getElementById('dS').selectedOptions[0].textContent:null,doc_type:v('dT'),issuer:issuer,doc_no:v('dN')||null,barcode:v('dB')||null,
+    return db.from('documents').insert({company_id:company.id,requirement_code:v('dR')||null,supplier_ref:v('dS')||null,supplier_name:v('dS')?document.getElementById('dS').selectedOptions[0].textContent:null,doc_type:v('dT'),issuer:issuer,doc_no:v('dN')||null,barcode:v('dB')||null,
       issued_on:iss,valid_until:unt,file_path:path,file_sha256:sha}).select('id').single()}).then(function(r){
     if(r.error)throw r.error;id=r.data.id;busy(false);
     document.getElementById('dbD').reset();msg(D.uploaded,true);loadDocs();
