@@ -325,9 +325,12 @@ function phantomSend(p,msg){var m58=b58enc(msg);
     chainNote('İmza alındı, devnet’e gönderiliyor…');
     return rpc('sendTransaction',[b64(tx),{encoding:'base64',preflightCommitment:'confirmed'}])})}
   function viaObject(){var o={serializeMessage:function(){return msg},serialize:function(){var tx=new Uint8Array(1+64+msg.length);tx[0]=1;tx.set(msg,65);return tx},signatures:[]};return p.signAndSendTransaction(o).then(function(r){return r.signature||r})}
-  return p.request({method:'signAndSendTransaction',params:{message:m58}}).then(function(res){return res.signature},function(e1){
-    if(isReject(e1))throw e1;chainNote('1. yol çalışmadı ('+errText(e1).slice(0,80)+'); 2. yol deneniyor…');
-    return viaSignTx().catch(function(e2){if(isReject(e2))throw e2;chainNote('2. yol çalışmadı ('+errText(e2).slice(0,80)+'); 3. yol deneniyor…');return viaObject()})})}
+  function viaRequest(){return p.request({method:'signAndSendTransaction',params:{message:m58}}).then(function(res){return res.signature})}
+  function quiet(e){try{console.warn('[SolChain devnet] yöntem atlandı:',errText(e))}catch(x){}}
+  /* Güncel Phantom nesne yöntemini destekliyor; diğerleri eski sürümler için sessiz yedek */
+  var first=typeof p.signAndSendTransaction==='function'?viaObject:viaRequest;
+  return first().catch(function(e1){if(isReject(e1))throw e1;quiet(e1);
+    return (first===viaObject?viaRequest():viaSignTx()).catch(function(e2){if(isReject(e2))throw e2;quiet(e2);return viaSignTx()})})}
 function chainFlush(){var batch=CHAIN.queue.splice(0,6),p=phantom();if(!batch.length)return;
   if(!p||!CHAIN.pk){batch.forEach(function(t){t.pending=false});return}
   var msg;chainNote(batch.length+' kayıt hazırlanıyor…');
