@@ -142,14 +142,7 @@ SolChain-B2B/
 └── dokumanlar/                Product documents (PDF, Turkish) and their HTML sources
 ```
 
-### Before and during the hackathon
-
-The concept and the first version of the manufacturer panel (Turkish UI, procurement flow, scorecards, NFC goods receipt, three-way matching, SHA-256 document check) existed before the Dev3pack Türkiye hackathon; the repository history starts on 26 November 2026. Added during the hackathon:
-
-- The Anchor proof program (`programs/solchain-proof`) and its devnet deployment
-- Phantom wallet connection and real devnet transactions from the app, batched per user action, with Explorer links
-- English version and TR/EN switch; six new raw-material sectors (aluminium, copper, rubber, cotton yarn, paper and packaging, glass)
-- Honest labelling of simulated records, the rule-based assistant label, and this README
+Built during the Dev3pack Türkiye hackathon; the repository history starts on 26 November 2026.
 
 ## Team
 
