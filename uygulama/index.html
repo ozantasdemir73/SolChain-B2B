@@ -243,6 +243,23 @@ code.h{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
+<style>
+.dbbtn{cursor:pointer}
+.dbov{position:fixed;inset:0;background:rgba(8,13,16,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.dbm{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(420px,100%);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:var(--body)}
+.dbm h2{font-family:var(--display);margin:0 0 4px;font-size:20px}
+.dbm p{color:var(--muted);margin:0 0 14px;font-size:14px;line-height:1.45}
+.dbm label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.dbm input,.dbm select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--fg);font:inherit}
+.dbm .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.dbm .row button{flex:1}
+.dbm .msg{margin-top:12px;font-size:13px;padding:8px 10px;border-radius:6px;display:none}
+.dbm .msg.err{display:block;background:var(--bad-soft);color:var(--bad)}
+.dbm .msg.ok{display:block;background:var(--ok-soft);color:var(--ok)}
+.dbm .x{float:right;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.dbm dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0 0 6px}
+.dbm dt{color:var(--muted)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -498,7 +515,7 @@ function evaluate(q){
 }
 
 /* ================= zincir ve siparişler ================= */
-function tx(order,ix,who,note,time){st.slot+=Math.floor(60+TX()*1400);var t={sig:b58(TX,88),ix:ix,order:order.id,who:who,note:note,slot:st.slot,time:time||new Date(TODAY)};st.txs.unshift(t);order.log.push(t);chainQueue(t,order);return t}
+function tx(order,ix,who,note,time){st.slot+=Math.floor(60+TX()*1400);var t={sig:b58(TX,88),ix:ix,order:order.id,who:who,note:note,slot:st.slot,time:time||new Date(TODAY)};st.txs.unshift(t);order.log.push(t);chainQueue(t,order);if(window.scDb)window.scDb.step(t,order);return t}
 function termsText(o){var s=supById(o.sup);return ['SATIN ALMA SİPARİŞİ · '+o.id,'Alıcı: Örnek Üretici A.Ş. (Kocaeli, Türkiye)','Tedarikçi: '+supName(s,o.cat)+' ('+s.loc+')','Malzeme: '+CATS[o.cat].mat,'Miktar: '+o.qty+' ton','Birim fiyat: '+tl(o.unit)+' / ton','Toplam: '+tl(o.total),'Ödeme: '+(o.vade?o.vade+' gün vade':'Peşin')+' · '+GUAR[o.guar].n,'Teslim: '+o.term+' · '+TERMS[o.term],'Teslim yeri: '+o.place,'Teslim alacak: '+o.receiver,'Garanti: '+s.war+' ay','Kalite şartları: '+CATS[o.cat].params.map(function(p){return p[0]+' '+p[1]}).join('; ')].join('\n')}
 var STEPS=[
  ['sign','Koşullar iki tarafça mühürlendi','Tedarikçi onayı'],
@@ -1115,6 +1132,16 @@ window.addEventListener('hashchange',route);
 el('walletBtn').onclick=walletClick;walletUi();
 setTimeout(function(){var p=phantom();if(p&&p.connect)p.connect({onlyIfTrusted:true}).then(function(r){CHAIN.pk=(r&&r.publicKey?r.publicKey:p.publicKey).toString();walletUi();chainBalance()}).catch(function(){})},400);
 setInterval(function(){st.slot+=1;var s=el('slot');if(s)s.textContent='Slot '+fmt(st.slot)},450);
+function scRev(v){if(typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(v))return new Date(v);if(Array.isArray(v))return v.map(scRev);if(v&&typeof v==='object'){for(var k in v)v[k]=scRev(v[k])}return v}
+window.scApp={
+ row:function(o){var s=supById(o.sup);return {order_no:o.id,supplier_name:supName(s,o.cat),category:o.cat,material:CATS[o.cat]?CATS[o.cat].mat:null,quantity:o.qty,unit:'ton',unit_price:Math.round(o.unit*100)/100,currency:'TRY',payment_term_days:Math.max(0,Math.min(365,o.vade||0)),guarantee:o.guar,incoterm:o.term||null,stage:Math.max(0,Math.min(7,o.stage||0)),terms_hash:o.hashes&&/^[0-9a-f]{64}$/.test(o.hashes.terms||'')?o.hashes.terms:null,data:JSON.parse(JSON.stringify(o))}},
+ hash:function(t){return t.hashHex||sha256([t.order,t.ix,t.who,t.note,+t.time].join('|'))},
+ restore:function(list){var n=0;list.forEach(function(o){if(!o||!o.id||!o.log)return;scRev(o);
+   st.orders=st.orders.filter(function(x){return x.id!==o.id});st.orders.unshift(o);
+   st.txs=st.txs.filter(function(t){return t.order!==o.id});o.log.forEach(function(t){st.txs.push(t)});
+   var m=/(\d+)$/.exec(o.id);if(m&&+m[1]>=st.poSeq)st.poSeq=+m[1]+1;n++});
+   st.txs.sort(function(a,b){return b.time-a.time});if(n)render();return n},
+ toast:function(m){toast(m)}};
 route();
 })();
 </script>
@@ -1164,5 +1191,105 @@ var s=document.createElement('script');s.textContent=src;document.body.appendChi
 })();
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+/* SolChain B2B · Supabase: sign-in, company onboarding, saved orders and steps */
+(function(){
+'use strict';
+var L='en';try{var q=new URLSearchParams(location.search).get('lang');L=q==='tr'||q==='en'?q:(localStorage.getItem('scLang')||'en')}catch(e){}
+var T={
+ en:{signin:'Sign in',acct:'Account',title:'Sign in to save your work',sub:'Your orders and every recorded step are saved to your company account. Without signing in, the demo still works but nothing is kept.',email:'Email',pass:'Password (min. 8 characters)',login:'Sign in',signup:'Create account',
+  check:'Account created. Open the confirmation email we sent you, click the link, then sign in here.',
+  obTitle:'Set up your company',obSub:'One time only. You become the admin of this company account.',company:'Company name',kind:'Company type',mfr:'Manufacturer (buyer)',sup:'Supplier',name:'Your full name',save:'Save',
+  company_l:'Company',user_l:'User',saved_l:'Saved orders',out:'Sign out',close:'Close',
+  loaded:function(n){return n+' saved order'+(n===1?'':'s')+' loaded from your account.'},
+  errSave:'Could not save to the database: ',offline:'Database connection is not available right now; the demo continues without saving.',
+  bad:'Email or password is wrong, or the email is not confirmed yet.',short:'Password must be at least 8 characters.',need:'Please fill in all fields.'},
+ tr:{signin:'Giriş yap',acct:'Hesap',title:'Çalışmanızı kaydetmek için giriş yapın',sub:'Siparişleriniz ve kaydedilen her adım şirket hesabınıza saklanır. Giriş yapmadan da demo çalışır ama hiçbir şey kaydedilmez.',email:'E-posta',pass:'Şifre (en az 8 karakter)',login:'Giriş yap',signup:'Hesap oluştur',
+  check:'Hesap oluşturuldu. Gönderdiğimiz onay e-postasını açıp bağlantıya tıklayın, sonra buradan giriş yapın.',
+  obTitle:'Şirketinizi tanımlayın',obSub:'Yalnızca bir kez. Bu şirket hesabının yöneticisi siz olursunuz.',company:'Şirket adı',kind:'Şirket türü',mfr:'Üretici (alıcı)',sup:'Tedarikçi',name:'Adınız soyadınız',save:'Kaydet',
+  company_l:'Şirket',user_l:'Kullanıcı',saved_l:'Kayıtlı sipariş',out:'Çıkış yap',close:'Kapat',
+  loaded:function(n){return 'Hesabınızdan '+n+' kayıtlı sipariş yüklendi.'},
+  errSave:'Veritabanına kaydedilemedi: ',offline:'Veritabanı bağlantısı şu an yok; demo kaydetmeden devam ediyor.',
+  bad:'E-posta veya şifre hatalı ya da e-posta henüz onaylanmadı.',short:'Şifre en az 8 karakter olmalı.',need:'Lütfen tüm alanları doldurun.'}}[L==='tr'?'tr':'en'];
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){if(window.scApp)window.scApp.toast(m)}
+
+var db=null,user=null,prof=null,company=null,ready=false,saved=0,ids={},chains={};
+var btn=document.createElement('button');btn.type='button';btn.className='chip dbbtn';btn.id='dbBtn';btn.textContent=T.signin;
+var wb=document.getElementById('walletBtn');if(wb&&wb.parentNode)wb.parentNode.insertBefore(btn,wb);
+btn.onclick=function(){open()};
+function ui(){btn.textContent=user?(company?company.name:user.email):T.signin;btn.title=user?(user.email||''):''}
+
+if(!window.supabase||!window.supabase.createClient){btn.onclick=function(){toast(T.offline)};return}
+db=window.supabase.createClient('https://drgzzksnpwsunvtdbxsh.supabase.co','sb_publishable_L3RfgCwle71zormnqiXJbg_8tAVhMO_',{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+
+function loadProfile(){
+  return db.from('profiles').select('id,full_name,role,company_id').eq('id',user.id).maybeSingle().then(function(r){
+    if(r.error)throw r.error;prof=r.data;if(!prof){company=null;return null}
+    return db.from('companies').select('id,name,kind').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
+function loadOrders(){
+  return db.from('orders').select('id,order_no,data').not('data','is',null).order('created_at',{ascending:true}).then(function(r){
+    if(r.error)throw r.error;ids={};r.data.forEach(function(x){ids[x.order_no]=x.id});saved=r.data.length;
+    var n=window.scApp?window.scApp.restore(r.data.map(function(x){return x.data})):0;if(n)toast(T.loaded(n))})}
+function start(session){
+  user=session?session.user:null;ready=false;prof=null;company=null;ids={};ui();
+  if(!user)return;
+  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
+
+var last=null;
+db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
+try{var u=new URL(location.href);if(u.searchParams.has('code')){setTimeout(function(){u.searchParams.delete('code');history.replaceState(null,'',u.toString())},1500)}}catch(e){}
+
+function saveOrder(o){
+  var row=window.scApp.row(o);row.company_id=company.id;
+  return db.from('orders').upsert(row,{onConflict:'company_id,order_no'}).select('id').single().then(function(r){
+    if(r.error)throw r.error;if(!ids[o.id])saved++;ids[o.id]=r.data.id;return r.data.id})}
+function waitChain(t){return new Promise(function(res){var n=0;(function w(){if(!t.pending||n++>240)return res();setTimeout(w,500)})()})}
+function insertStep(oid,t){
+  return db.from('order_steps').insert({order_id:oid,company_id:company.id,step:String(t.ix).slice(0,48),note:t.note||null,signer:t.who||null,
+    record_hash:window.scApp.hash(t),tx_signature:t.sig||null,network:t.onchain?'devnet':'simulation'}).then(function(r){if(r.error)throw r.error})}
+window.scDb={step:function(t,o){
+  if(!ready||!company)return;
+  var p=(chains[o.id]||Promise.resolve()).then(function(){return new Promise(function(r){setTimeout(r,300)})}).then(function(){return saveOrder(o)});
+  chains[o.id]=p.catch(function(){});
+  p.then(function(oid){return waitChain(t).then(function(){return insertStep(oid,t)})}).catch(function(e){console.error('[SolChain db]',e);toast(T.errSave+esc(e.message||e))})}};
+
+/* ---- modal ---- */
+var ov=null;
+function close(){if(ov){ov.remove();ov=null}}
+function shell(inner){close();ov=document.createElement('div');ov.className='dbov';ov.innerHTML='<div class="dbm" role="dialog" aria-modal="true"><button class="x" aria-label="'+T.close+'">×</button>'+inner+'<div class="msg" id="dbMsg"></div></div>';
+  document.body.appendChild(ov);ov.querySelector('.x').onclick=close;ov.onclick=function(e){if(e.target===ov)close()};
+  var f=ov.querySelector('input');if(f)f.focus()}
+function msg(t,ok){var m=document.getElementById('dbMsg');if(m){m.className='msg '+(ok?'ok':'err');m.textContent=t}}
+function busy(b){if(ov)ov.querySelectorAll('button').forEach(function(x){x.disabled=b})}
+function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+function open(){
+  if(!user){
+    shell('<h2>'+T.title+'</h2><p>'+T.sub+'</p><form id="dbF"><label for="dbE">'+T.email+'</label><input id="dbE" type="email" autocomplete="email" required>'+
+      '<label for="dbP">'+T.pass+'</label><input id="dbP" type="password" autocomplete="current-password" minlength="8" required>'+
+      '<div class="row"><button class="btn br" type="submit">'+T.login+'</button><button class="btn" type="button" id="dbUp">'+T.signup+'</button></div></form>');
+    document.getElementById('dbF').onsubmit=function(e){e.preventDefault();var em=v('dbE'),pw=document.getElementById('dbP').value;if(!em||!pw)return msg(T.need);
+      busy(true);db.auth.signInWithPassword({email:em,password:pw}).then(function(r){busy(false);if(r.error)return msg(T.bad);close()})};
+    document.getElementById('dbUp').onclick=function(){var em=v('dbE'),pw=document.getElementById('dbP').value;if(!em||!pw)return msg(T.need);if(pw.length<8)return msg(T.short);
+      busy(true);db.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}).then(function(r){busy(false);if(r.error)return msg(r.error.message);msg(T.check,true)})};
+    return}
+  if(!prof){
+    shell('<h2>'+T.obTitle+'</h2><p>'+T.obSub+'</p><form id="dbO"><label for="dbC">'+T.company+'</label><input id="dbC" maxlength="120" required>'+
+      '<label for="dbK">'+T.kind+'</label><select id="dbK"><option value="manufacturer">'+T.mfr+'</option><option value="supplier">'+T.sup+'</option></select>'+
+      '<label for="dbN">'+T.name+'</label><input id="dbN" maxlength="80" autocomplete="name" required>'+
+      '<div class="row"><button class="btn br" type="submit">'+T.save+'</button><button class="btn" type="button" id="dbOut">'+T.out+'</button></div></form>');
+    document.getElementById('dbOut').onclick=function(){db.auth.signOut();close()};
+    document.getElementById('dbO').onsubmit=function(e){e.preventDefault();var c=v('dbC'),n=v('dbN');if(c.length<2||n.length<2)return msg(T.need);
+      busy(true);db.rpc('create_company_and_profile',{p_company:c,p_kind:v('dbK'),p_full_name:n,p_role:'admin'}).then(function(r){
+        if(r.error){busy(false);return msg(r.error.message)}
+        return loadProfile().then(function(){ui();ready=true;close();return loadOrders()})}).catch(function(e){busy(false);msg(e.message||String(e))})};
+    return}
+  shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd><dt>'+T.saved_l+'</dt><dd>'+saved+'</dd></dl>'+
+    '<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn br" type="button" id="dbCl">'+T.close+'</button></div>');
+  document.getElementById('dbOut').onclick=function(){db.auth.signOut().then(function(){location.reload()})};
+  document.getElementById('dbCl').onclick=close}
+})();
+</script>
 </body>
 </html>
