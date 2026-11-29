@@ -208,3 +208,15 @@ create policy documents_files_select on storage.objects
 drop policy if exists companies_admin_select on public.companies;
 create policy companies_admin_select on public.companies
   for select to authenticated using (public.is_platform_admin());
+
+-- ---------- v2.2: link a document to a supplier record in the app ----
+alter table public.documents add column if not exists supplier_ref text check (char_length(supplier_ref) <= 32);
+drop view if exists public.documents_v;
+create view public.documents_v
+with (security_invoker = true) as
+  select d.*,
+         case when d.status = 'verified' and d.valid_until is not null and d.valid_until < current_date
+              then 'expired' else d.status end as effective_status,
+         case when d.valid_until is null then null else d.valid_until - current_date end as days_left
+  from public.documents d;
+grant select on public.documents_v to authenticated;

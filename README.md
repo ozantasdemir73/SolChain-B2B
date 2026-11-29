@@ -106,7 +106,7 @@ python -m http.server 8000
 # open http://localhost:8000/uygulama/
 ```
 
-To write real proofs: install Phantom, switch it to **Solana Devnet** (Settings → Developer Settings → Testnet Mode), get devnet SOL, press **Connect wallet**, then **On-chain records → Write test record to devnet**.
+To write real proofs: install Phantom, switch it to **Solana Devnet** (Settings → Developer Settings → Testnet Mode), get devnet SOL, open the app with [`?chain=1`](https://solchain-b2b.vercel.app/uygulama/?chain=1) (own-wallet signing is off by default, because business users should never need a crypto wallet), press **Connect wallet**, then **On-chain records → Write test record to devnet**.
 
 **Program:**
 

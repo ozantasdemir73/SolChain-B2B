@@ -468,13 +468,26 @@ var SUPX={
  E:{mach:['Tandem soğuk haddeleme hattı','Sürekli tavlama hattı','Akrediteli iç laboratuvar'],exp:'Otomotiv sacı, ihracat',act:20,tax:'ok',sgk:'na',notices:[['Lojistik','Kuzey Avrupa limanlarında yoğunluk; sevkiyatlarda +3 gün beklenen gecikme','tedarikçi bildirimi']],buyers:6,einv:null,region:'Almanya'},
  F:{mach:['Haddeleme hattı (tek vardiya)'],exp:'Küçük partiler, hızlı teslim',act:15,tax:'ok',sgk:'ok',notices:[],buyers:2,einv:100,region:'Ege'}
 };
-function levelOf(s,cat){var x=SUPX[s.id],ix=idxOf(s,cat||'metal',defWeights(cat||'metal'));
+function levelOf(s,cat){var x=SUPX[s.id],ix=idxOf(s,cat||'metal',defWeights(cat||'metal'));if(docInfo(s.id).exp.length)return {n:'Askıda',c:'bad',d:DL('Platformda doğrulanmış bir belgenin süresi doldu; seviye askıya alındı','A verified document has expired; the level is suspended')};
   if(s.cert==='expired')return {n:'Askıda',c:'bad',d:'Zorunlu belge süresi dolduğu için seviye askıya alındı'};
   if(s.del>=40&&ix!=null&&ix>=90&&x.buyers>=10)return {n:'Platinum',c:'br',d:'40+ teslimat, endeks 90+, 10+ farklı alıcı, bağımsız denetim'};
   if(s.del>=20&&ix!=null&&ix>=85&&x.buyers>=5)return {n:'Gold',c:'ok',d:'20+ teslimat, endeks 85+, 5+ farklı alıcı'};
   if(s.del>=10&&ix!=null&&ix>=70)return {n:'Silver',c:'neu',d:'10+ teslimat, endeks 70+, belgeler geçerli'};
   return {n:'Verified',c:'neu',d:'Firma kimliği ve temel belgeler doğrulandı'}}
+var SC_CHAIN=(function(){try{var q=new URLSearchParams(location.search).get('chain');if(q==='1')localStorage.setItem('scChain','1');if(q==='0')localStorage.removeItem('scChain');return localStorage.getItem('scChain')==='1'}catch(e){return false}})();
+var SC_EN=(function(){try{var q=new URLSearchParams(location.search).get('lang');return (q||localStorage.getItem('scLang')||'en')!=='tr'}catch(e){return true}})();
+function DL(a,b){return SC_EN?b:a}
+var DOCS;
+function docInfo(id){var a=(DOCS&&DOCS[id])||[];return {all:a,exp:a.filter(function(d){return d.s==='expired'}),soon:a.filter(function(d){return d.s==='verified'&&d.left!=null&&d.left<=30}),pend:a.filter(function(d){return d.s==='pending'}),ok:a.filter(function(d){return d.s==='verified'})}}
+function docSection(id){var a=docInfo(id).all;if(!a.length)return '';
+  return '<section class="panel"><div class="ph"><h2>'+DL('Platformda yüklenen belgeler','Documents on the platform')+'</h2></div><div class="tblw"><table><thead><tr><th>'+DL('Belge','Document')+'</th><th>'+DL('Geçerlilik','Valid until')+'</th><th>'+DL('Durum','Status')+'</th></tr></thead><tbody>'+
+  a.map(function(d){var c=d.s==='verified'?'ok':d.s==='pending'?'warn':'bad';return '<tr><td>'+esc(d.l)+'<br><span class="foot">'+esc(d.iss)+'</span></td><td>'+(d.until?esc(d.until)+(d.left!=null?' · '+(d.left<0?DL((-d.left)+' gün önce doldu','expired '+(-d.left)+' days ago'):DL(d.left+' gün kaldı',d.left+' days left')):''):'–')+'</td><td><span class="pill '+c+'">'+esc(d.sl)+'</span></td></tr>'}).join('')+
+  '</tbody></table></div><p class="foot">'+DL('Doğrulama: SolChain ekibi her belgeyi resmi kaynağından kontrol eder. Süresi dolan doğrulanmış belge seviyeyi askıya alır.','Verification: SolChain staff check each document at its official source. An expired verified document suspends the level.')+'</p></section>'}
 function riskOf(s){var x=SUPX[s.id],r=[];
+  var di=docInfo(s.id);
+  di.exp.forEach(function(d){r.push(['bad',d.l+DL(': süresi doldu (platformda doğrulanmış belge)',': expired (verified on the platform)'),'belge'])});
+  di.soon.forEach(function(d){r.push(['warn',d.l+DL(': süresinin dolmasına '+d.left+' gün kaldı',': expires in '+d.left+' days'),'belge'])});
+  if(di.pend.length)r.push(['warn',DL(di.pend.length+' belge SolChain doğrulaması bekliyor',di.pend.length+' document(s) awaiting SolChain verification'),'belge']);
   if(x.act>90)r.push(['warn','Faaliyet belgesi '+x.act+' gün önce alınmış; sipariş öncesi güncel belge istenir','belge']);
   if(x.sgk==='yap')r.push(['warn','SGK borcu yapılandırılmış (resmî kayıt)','finans']);
   x.notices.forEach(function(n){r.push([n[0]==='Uyum'?'bad':'warn',n[0]+': '+n[1],'bildirim'])});
@@ -546,7 +559,7 @@ function createOrder(sid,q,time){
     stage:0,late:false,dispute:null,verdict:null,iqc:null,field:[],funds:{locked:0,paid:0,refund:0},log:[],created:time||new Date(TODAY),eta:addDays(time||TODAY,s.lead),hashes:{}};
   ord.hashes.terms=sha256(termsText(ord));
   ord.lot='L-'+(10000+Math.floor(TX()*89999));ord.recvQty=null;ord.tagOk=null;ord.inv=null;
-  st.orders.unshift(ord);
+  st.orders.unshift(ord);if(docInfo(sid).exp.length)setTimeout(function(){toast(DL('Uyarı: bu tedarikçinin süresi dolmuş doğrulanmış belgesi var. Sipariş öncesi güncel belge isteyin.','Warning: this supplier has an expired verified document. Ask for a current one before ordering.'))},900);
   if(SUPX[sid].act>90){tx(ord,'verify_activity_certificate','Ticaret odası doğrulayıcı','Güncel faaliyet belgesi talep edildi ve oda kaydından doğrulandı (önceki belge '+SUPX[sid].act+' günlüktü)',time);SUPX[sid].act=0}
   tx(ord,'create_order','Alıcı','Sipariş koşulları ve teslim şartı ('+ord.term+') mühürlendi',time);
   return ord;
@@ -891,7 +904,7 @@ function vTeklif(V){
   if(!ev.ok.length)box.innerHTML='<div class="elim">Kısıtlarınızı karşılayan tedarikçi yok. Teslim süresini, vadeyi veya güvence türünü gevşetmeyi deneyin.</div>';
   ev.ok.forEach(function(x,i){var s=x.s,o=x.o,d=document.createElement('div');d.className='offer'+(i===0&&x.score!=null?' best':'');
     var pills=(x.ix==null?'<span class="pill neu">Endeks oluşmadı</span>':'<span class="pill '+(x.ix>=85?'ok':x.ix>=70?'warn':'bad')+'">Endeks '+fmt(x.ix,1)+'</span>')+(i===0&&x.score!=null?'<span class="pill br">En iyi eşleşme</span>':'')+(s.cert==='soon'?'<span class="pill warn">! Belge 45 gün içinde doluyor</span>':'')+(s.decl<80?'<span class="pill bad">Beyan uyumu %'+s.decl+'</span>':'')+(s.capAct/s.cap<.7?'<span class="pill warn">Gerçekleşen kapasite beyanın %'+Math.round(100*s.capAct/s.cap)+'\'ü</span>':'')+(s.rnd?'<span class="pill neu">Ar-Ge birimi</span>':'')+(s.imp?'<span class="pill neu">İthalat</span>':'');
-    var lv=levelOf(s,q.cat);pills+='<span class="pill '+lv.c+'">SolChain '+lv.n+'</span>'+(SUPX[s.id].act>90?'<span class="pill warn">Faaliyet belgesi sipariş öncesi güncellenecek</span>':'')+(SUPX[s.id].notices.length?'<span class="pill warn">'+SUPX[s.id].notices.length+' risk bildirimi</span>':'');
+    var lv=levelOf(s,q.cat);pills+='<span class="pill '+lv.c+'">SolChain '+lv.n+'</span>'+(SUPX[s.id].act>90?'<span class="pill warn">Faaliyet belgesi sipariş öncesi güncellenecek</span>':'')+(docInfo(s.id).exp.length?'<span class="pill bad">'+DL('Süresi dolmuş belge','Expired document')+'</span>':'')+(SUPX[s.id].notices.length?'<span class="pill warn">'+SUPX[s.id].notices.length+' risk bildirimi</span>':'');
     var why=x.ix==null?'Yalnızca '+s.del+' teslimat kaydı var; deneme siparişi olarak değerlendirilir, avans verilmez.':'OTIF %'+s.otif+' · kalite %'+fmt(kaliteOf(s,q.cat,q.weights),0)+' (saha %'+(s.saha==null?'–':s.saha)+') · beyan uyumu %'+s.decl+' · PPM '+fmt(s.ppm)+' · '+s.shifts+' vardiya';
     d.innerHTML='<span class="rk">'+(i+1)+'</span><div style="min-width:0"><div class="nm">'+esc(supName(s,q.cat))+' <small>'+esc(s.loc)+'</small> '+pills+'</div><div class="why">'+why+'</div>'+
      '<div class="ogrid"><div><span>Teklif fiyatı ('+o.term+')</span><b>'+tl(o.unit)+'/t</b></div><div><span>Bugünkü değer</span><b>'+tl(o.pv)+'/t</b></div><div><span>Kapıda toplam maliyet</span><b>'+tl(o.landed)+'/t</b></div><div><span>Teslim · garanti</span><b>'+s.lead+' gün · '+s.war+' ay</b></div><div><span>Sipariş toplamı</span><b>'+tlk(o.landed*q.qty)+'</b></div></div></div>';
@@ -925,7 +938,7 @@ function drawSup(){
       '<div class="summ"><div><span>Faaliyet belgesi</span><b>'+(x.act>90?'<span style="color:var(--warn)">'+x.act+' gün önce</span>':x.act+' gün önce · güncel')+'</b></div><div><span>Vergi borcu durumu</span><b>'+(x.tax==='ok'?'Borcu yok':'Borcu var')+'</b></div><div><span>SGK borcu durumu</span><b>'+(x.sgk==='ok'?'Borcu yok':x.sgk==='yap'?'Yapılandırılmış':'Yurt dışı · muaf')+'</b></div><div><span>e-Fatura eşleşmesi</span><b>'+(x.einv==null?'Ticari fatura + CMR':'%'+x.einv+' teslimat')+'</b></div></div>'+
       '<div class="list">'+(rk.length?rk.map(function(r){return '<div class="li"><span class="ic '+r[0]+'">!</span><div><b>'+esc(r[1])+'</b><span>Kaynak: '+esc(r[2])+' · tedarikçinin açıklama ve itiraz hakkı vardır</span></div><span></span></div>'}).join(''):'<p class="foot">Açık risk sinyali yok.</p>')+'</div></section></div>'})()+
    '<section class="panel"><div class="ph"><h2>OTIF · son 12 ay</h2></div><div class="chart" id="dOtif"></div></section>'+
-   '<section class="panel"><div class="ph"><h2>Yeterlilik</h2></div><div class="tblw"><table><thead><tr><th>Belge</th><th>Geçerlilik</th><th>Durum</th></tr></thead><tbody>'+certs+'</tbody></table></div>'+
+   docSection(s.id)+'<section class="panel"><div class="ph"><h2>Yeterlilik</h2></div><div class="tblw"><table><thead><tr><th>Belge</th><th>Geçerlilik</th><th>Durum</th></tr></thead><tbody>'+certs+'</tbody></table></div>'+
    '<div class="summ"><div><span>Özel test raporları</span><b>'+(s.tests?s.tests+' akrediteli rapor':'Yok')+'</b></div><div><span>Beyan edilen kapasite</span><b>'+s.cap+' ton/ay · '+s.shifts+' vardiya</b></div><div><span>Gerçekleşen ortalama</span><b>'+s.capAct+' ton/ay (%'+Math.round(100*s.capAct/s.cap)+')</b></div><div><span>Ar-Ge / Ür-Ge</span><b>'+(s.rnd?'Var · belge doğrulandı':'Bildirilmedi')+'</b></div></div></section>'+
    '<div class="g2"><section class="panel"><div class="ph"><h2>Referanslar</h2></div><div class="list">'+(s.refV?Array.from({length:s.refV}).map(function(_,i){return '<div class="li"><span class="ic ok">✓</span><div><b>'+['Otomotiv yan sanayi üreticisi','Beyaz eşya üreticisi','Makine imalatçısı'][i%3]+'</b><span>Platformda doğrulanmış referans · imzalı</span></div><span></span></div>'}).join(''):'<p class="foot">Platformda doğrulanmış referans yok.</p>')+(s.refE?'<div class="li"><span class="ic warn">i</span><div><b>'+s.refE+' dış referans mektubu</b><span>Belge olarak eklendi · doğrulanmadı, puanlanmaz</span></div><span></span></div>':'')+'</div></section>'+
    '<section class="panel"><div class="ph"><h2>Ticari koşullar</h2></div><div class="summ"><div><span>Azami vade</span><b>'+s.vmax+' gün</b></div><div><span>Aylık vade farkı</span><b>%'+fmt(s.m*100,1)+'</b></div><div><span>Teslim koşulları</span><b>'+(s.imp?'FOB · CIF · DAP · DDP':'EXW · DAP')+'</b></div><div><span>Kabul ettiği güvenceler</span><b>'+s.guar.map(function(g){return GUAR[g].n}).join(', ')+'</b></div><div><span>Alım bağlantısı</span><b>'+(s.bag?'Kabul ediyor':'Kabul etmiyor')+'</b></div></div></section></div>'+
@@ -1145,7 +1158,7 @@ function vEnteg(V){
 
 window.addEventListener('hashchange',route);
 el('walletBtn').onclick=walletClick;walletUi();
-setTimeout(function(){var p=phantom();if(p&&p.connect)p.connect({onlyIfTrusted:true}).then(function(r){CHAIN.pk=(r&&r.publicKey?r.publicKey:p.publicKey).toString();walletUi();chainBalance()}).catch(function(){})},400);
+setTimeout(function(){var p=phantom();if(SC_CHAIN&&p&&p.connect)p.connect({onlyIfTrusted:true}).then(function(r){CHAIN.pk=(r&&r.publicKey?r.publicKey:p.publicKey).toString();walletUi();chainBalance()}).catch(function(){})},400);
 setInterval(function(){st.slot+=1;var s=el('slot');if(s)s.textContent='Slot '+fmt(st.slot)},450);
 function scRev(v){if(typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(v))return new Date(v);if(Array.isArray(v))return v.map(scRev);if(v&&typeof v==='object'){for(var k in v)v[k]=scRev(v[k])}return v}
 window.scApp={
@@ -1159,7 +1172,12 @@ window.scApp={
  toast:function(m){toast(m)},
  wallet:function(){return !!CHAIN.pk},
  anchor:function(id,step,hex,cb){if(!CHAIN.pk)return false;var t={sig:'',ix:step,order:id,who:'',note:'',time:new Date(),fixedHash:hex,pending:true};
-   chainQueue(t,{});var n=0;(function w(){if(t.pending&&n++<240)return setTimeout(w,500);if(t.onchain)cb(t.sig)})();return true}};
+   chainQueue(t,{});var n=0;(function w(){if(t.pending&&n++<240)return setTimeout(w,500);if(t.onchain)cb(t.sig)})();return true},
+ suppliers:function(){return SUPS.map(function(s){return {id:s.id,name:supName(s,st.kCat||'metal')}})},
+ setDocs:function(list){var m={};list.forEach(function(d){(m[d.ref]=m[d.ref]||[]).push(d)});DOCS=m;render();if(st.drawer)drawSup()},
+ chainOn:function(){return SC_CHAIN}};
+DOCS=DOCS||{};
+if(!SC_CHAIN){var wb0=el('walletBtn');if(wb0)wb0.style.display='none'}
 route();
 })();
 </script>
@@ -1236,7 +1254,7 @@ var D={
   types:{activity_certificate:'Activity certificate (chamber)',sgk_no_debt:'SGK no-debt letter',tax_certificate:'Tax certificate',tse_certificate:'TSE certificate',iso_certificate:'ISO certificate',lab_report:'Laboratory report',accreditation:'Accreditation certificate',bank_guarantee:'Bank guarantee letter',other:'Other'},
   st:{pending:'Pending check',verified:'Verified',rejected:'Rejected',expired:'Expired'},
   methods:{edevlet_barcode:'e-Devlet barcode check',tse_query:'TSE certificate query',turkak_list:'TÜRKAK accreditation list',issuer_contact:'Confirmed with the issuer',manual:'Manual review'},
-  none:'No documents yet.',add:'Upload a document',type:'Document type',owner:'Belongs to supplier (leave empty if it is your own)',issuer:'Issued by',no:'Document number',barcode:'e-Devlet barcode (if any)',issued:'Issue date',until:'Valid until',file:'File (PDF, PNG or JPG, max 10 MB)',upload:'Upload',
+  none:'No documents yet.',add:'Upload a document',type:'Document type',ownerSel:'Whose document is it?',ownCo:'Our company',chainLbl:'Sign steps with my own Solana wallet (Phantom, devnet). Advanced; customers do not need this.',issuer:'Issued by',no:'Document number',barcode:'e-Devlet barcode (if any)',issued:'Issue date',until:'Valid until',file:'File (PDF, PNG or JPG, max 10 MB)',upload:'Upload',
   open:'Open file',daysLeft:function(n){return n<0?'expired '+(-n)+' days ago':n+' days left'},own:'Own',
   uploaded:'Document uploaded. It stays "Pending check" until SolChain staff verify it.',anchored:'File fingerprint written to Solana devnet.',
   tooBig:'File must be PDF, PNG or JPG and at most 10 MB.',
@@ -1248,7 +1266,7 @@ var D={
   types:{activity_certificate:'Faaliyet belgesi (oda)',sgk_no_debt:'SGK borcu yoktur yazısı',tax_certificate:'Vergi levhası',tse_certificate:'TSE belgesi',iso_certificate:'ISO belgesi',lab_report:'Laboratuvar raporu',accreditation:'Akreditasyon belgesi',bank_guarantee:'Banka teminat mektubu',other:'Diğer'},
   st:{pending:'Kontrol bekliyor',verified:'Doğrulandı',rejected:'Reddedildi',expired:'Süresi doldu'},
   methods:{edevlet_barcode:'e-Devlet barkod doğrulama',tse_query:'TSE belge sorgulama',turkak_list:'TÜRKAK akreditasyon listesi',issuer_contact:'Belgeyi veren kurumla teyit',manual:'Elle inceleme'},
-  none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',owner:'Ait olduğu tedarikçi (kendi belgenizse boş bırakın)',issuer:'Veren kurum',no:'Belge numarası',barcode:'e-Devlet barkodu (varsa)',issued:'Veriliş tarihi',until:'Geçerlilik sonu',file:'Dosya (PDF, PNG veya JPG, en fazla 10 MB)',upload:'Yükle',
+  none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',ownerSel:'Belge kime ait?',ownCo:'Kendi şirketimiz',chainLbl:'Adımları kendi Solana cüzdanımla imzala (Phantom, devnet). İleri seviye; müşterilerin buna ihtiyacı yok.',issuer:'Veren kurum',no:'Belge numarası',barcode:'e-Devlet barkodu (varsa)',issued:'Veriliş tarihi',until:'Geçerlilik sonu',file:'Dosya (PDF, PNG veya JPG, en fazla 10 MB)',upload:'Yükle',
   open:'Dosyayı aç',daysLeft:function(n){return n<0?(-n)+' gün önce doldu':n+' gün kaldı'},own:'Kendi',
   uploaded:'Belge yüklendi. SolChain ekibi doğrulayana kadar "Kontrol bekliyor" görünür.',anchored:'Dosyanın parmak izi Solana devnet\'e yazıldı.',
   tooBig:'Dosya PDF, PNG veya JPG olmalı ve 10 MB\'ı geçmemeli.',
@@ -1279,7 +1297,7 @@ function loadOrders(){
 function start(session){
   user=session?session.user:null;ready=false;prof=null;company=null;ids={};ui();
   if(!user)return;
-  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true});return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
+  loadProfile().then(function(p){ui();if(!p){open();return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
 
 var last=null;
 db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
@@ -1331,9 +1349,9 @@ function open(){
     return}
   shell('<h2>'+T.acct+'</h2><dl><dt>'+T.company_l+'</dt><dd>'+esc(company&&company.name)+'</dd><dt>'+T.user_l+'</dt><dd>'+esc(prof.full_name)+' · '+esc(user.email)+'</dd><dt>'+T.saved_l+'</dt><dd>'+saved+'</dd></dl>'+
     '<div class="row"><button class="btn br" type="button" id="dbDocs">'+D.docs+'</button>'+(admin?'<button class="btn br" type="button" id="dbQ">'+D.queue+'</button>':'')+'</div>'+
-    '<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn" type="button" id="dbCl">'+T.close+'</button></div>');
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="dbCh" style="width:auto;margin-top:3px"'+(window.scApp&&window.scApp.chainOn()?' checked':'')+'><span>'+D.chainLbl+'</span></label>'+'<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn" type="button" id="dbCl">'+T.close+'</button></div>');
   document.getElementById('dbOut').onclick=function(){db.auth.signOut().then(function(){location.reload()})};
-  document.getElementById('dbDocs').onclick=docs;
+  document.getElementById('dbDocs').onclick=docs;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
   if(admin)document.getElementById('dbQ').onclick=queue;
   document.getElementById('dbCl').onclick=close}
 
@@ -1352,7 +1370,7 @@ function docs(){
     '<h3>'+D.add+'</h3><form id="dbD"><div class="g2">'+
     '<div><label for="dT">'+D.type+'</label><select id="dT">'+Object.keys(D.types).map(function(k){return '<option value="'+k+'">'+D.types[k]+'</option>'}).join('')+'</select></div>'+
     '<div><label for="dI">'+D.issuer+'</label><input id="dI" maxlength="120" required></div>'+
-    '<div><label for="dS">'+D.owner+'</label><input id="dS" maxlength="120"></div>'+
+    '<div><label for="dS">'+D.ownerSel+'</label><select id="dS"><option value="">'+D.ownCo+'</option>'+(window.scApp?window.scApp.suppliers():[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')+'</select></div>'+
     '<div><label for="dN">'+D.no+'</label><input id="dN" maxlength="80"></div>'+
     '<div><label for="dB">'+D.barcode+'</label><input id="dB" maxlength="80"></div>'+
     '<div><label for="dF">'+D.file+'</label><input id="dF" type="file" accept="application/pdf,image/png,image/jpeg" required></div>'+
@@ -1362,7 +1380,8 @@ function docs(){
   wide();document.getElementById('dbBk').onclick=open;
   loadDocs();
   document.getElementById('dbD').onsubmit=function(e){e.preventDefault();upload()}}
-function loadDocs(){
+function supDocs(){if(!company||!window.scApp||!window.scApp.setDocs)return;db.from('documents_v').select('supplier_ref,doc_type,issuer,valid_until,days_left,effective_status').eq('company_id',company.id).not('supplier_ref','is',null).then(function(r){if(r.error)return console.error('[SolChain db]',r.error);window.scApp.setDocs(r.data.map(function(d){return {ref:d.supplier_ref,l:D.types[d.doc_type]||d.doc_type,iss:d.issuer,until:d.valid_until,left:d.days_left,s:d.effective_status,sl:D.st[d.effective_status]||d.effective_status}}))})}
+function loadDocs(){supDocs();
   db.from('documents_v').select('*').eq('company_id',company.id).order('created_at',{ascending:false}).then(function(r){
     var box=document.getElementById('dbList');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     if(!r.data.length){box.textContent=D.none;return}
@@ -1380,7 +1399,7 @@ function upload(){
     sha=hex(h);path=company.id+'/'+crypto.randomUUID()+'.'+ext;
     return db.storage.from('documents').upload(path,f,{contentType:f.type,upsert:false})}).then(function(r){
     if(r.error)throw r.error;
-    return db.from('documents').insert({company_id:company.id,supplier_name:v('dS')||null,doc_type:v('dT'),issuer:issuer,doc_no:v('dN')||null,barcode:v('dB')||null,
+    return db.from('documents').insert({company_id:company.id,supplier_ref:v('dS')||null,supplier_name:v('dS')?document.getElementById('dS').selectedOptions[0].textContent:null,doc_type:v('dT'),issuer:issuer,doc_no:v('dN')||null,barcode:v('dB')||null,
       issued_on:iss,valid_until:unt,file_path:path,file_sha256:sha}).select('id').single()}).then(function(r){
     if(r.error)throw r.error;id=r.data.id;busy(false);
     document.getElementById('dbD').reset();msg(D.uploaded,true);loadDocs();
@@ -1406,7 +1425,7 @@ function loadQueue(){
     bindFiles();
     box.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var c=b.closest('.vbox');
       b.disabled=true;db.rpc('verify_document',{p_id:c.dataset.id,p_status:b.dataset.a,p_method:c.querySelector('.qm').value,p_note:c.querySelector('.qn').value.trim()||null}).then(function(r){
-        if(r.error){b.disabled=false;return msg(r.error.message)}msg(D.done,true);loadQueue()})}})})}
+        if(r.error){b.disabled=false;return msg(r.error.message)}msg(D.done,true);loadQueue();supDocs()})}})})}
 })();
 </script>
 </body>
