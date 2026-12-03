@@ -162,6 +162,7 @@ var D={
   none:'No documents yet.',add:'Upload a document',type:'Document type',ownerSel:'Whose document is it?',
   sector:'Sector',sectorPick:'Choose your sector',req:'Which requirement does it meet?',reqNone:'(not in the checklist)',
   vkn:'Company tax number (VKN, 10 digits)',saveVkn:'Save tax number',vknBad:'This is not a valid 10-digit tax number.',vknOk:'Tax number saved.',
+  seen:'Only SolChain verification staff open your file. It is deleted once they decide; the result and a fingerprint of the file stay.',gone:'File deleted',delErr:'Decision saved, but the file could not be deleted: ',
   chk:'Automatic pre-check',chkRun:'Checking…',chkSum:function(o,w,b){return o+' OK · '+w+' to look at · '+b+' problem'+(b===1?'':'s')},chkNote:'This only speeds up the review; the official source must still be checked.',
   openSrc:'Open official page',openCopy:'Copy barcode and open official page',again:'The pre-check found a problem. Click again if you still want to mark it verified.',filled:'Some fields were filled in from the document. Please check them.',
   comp:'Compliance',compSub:'Documents your sector requires. "OK" means verified by SolChain and still valid.',
@@ -188,6 +189,7 @@ var D={
   none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',ownerSel:'Belge kime ait?',
   sector:'Sektör',sectorPick:'Sektörünüzü seçin',req:'Hangi şartı karşılıyor?',reqNone:'(kontrol listesinde yok)',
   vkn:'Şirket vergi numarası (VKN, 10 hane)',saveVkn:'Vergi numarasını kaydet',vknBad:'Geçerli bir 10 haneli vergi numarası değil.',vknOk:'Vergi numarası kaydedildi.',
+  seen:'Dosyanızı yalnızca SolChain doğrulama yetkilisi açar. Karar verilince dosya silinir; sonuç ve dosyanın parmak izi kalır.',gone:'Dosya silindi',delErr:'Karar kaydedildi ama dosya silinemedi: ',
   chk:'Otomatik ön kontrol',chkRun:'Kontrol ediliyor…',chkSum:function(o,w,b){return o+' uygun · '+w+' bakılacak · '+b+' sorun'},chkNote:'Bu yalnızca incelemeyi hızlandırır; resmî kaynaktan kontrol yine gerekir.',
   openSrc:'Resmî sayfayı aç',openCopy:'Barkodu kopyala ve resmî sayfayı aç',again:'Ön kontrolde sorun çıktı. Yine de doğrulamak istiyorsanız tekrar tıklayın.',filled:'Bazı alanlar belgeden okunarak dolduruldu. Lütfen kontrol edin.',
   comp:'Belge uyumu',compSub:'Sektörünüzün istediği belgeler. "Tamam", SolChain tarafından doğrulanmış ve süresi geçmemiş demektir.',
@@ -469,7 +471,7 @@ var admin=false;
 function hex(buf){return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}
 function wide(){if(ov)ov.querySelector('.dbm').classList.add('wide')}
 function pill(d){var s=d.effective_status||d.status;return '<span class="pl '+s+'">'+esc(D.st[s]||s)+'</span>'}
-function fileLink(d){return d.file_path?'<button class="lnk" type="button" data-f="'+esc(d.file_path)+'">'+D.open+'</button>':''}
+function fileLink(d){return d.file_path?'<button class="lnk" type="button" data-f="'+esc(d.file_path)+'">'+D.open+'</button>':d.file_deleted_at?'<span class="sm">'+D.gone+'</span>':''}
 function bindFiles(){if(!ov)return;ov.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){
   var w=window.open('about:blank','_blank');
   db.storage.from('documents').createSignedUrl(b.dataset.f,120).then(function(r){if(r.error){if(w)w.close();return msg(r.error.message)}if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl})}})}
@@ -484,7 +486,7 @@ function docs(){
     '<div><label for="dB">'+D.barcode+'</label><input id="dB" maxlength="80"></div>'+
     '<div><label for="dF">'+D.file+'</label><input id="dF" type="file" accept="application/pdf,image/png,image/jpeg" required></div>'+
     '<div><label for="dA">'+D.issued+'</label><input id="dA" type="date"></div>'+
-    '<div><label for="dU">'+D.until+'</label><input id="dU" type="date"></div></div><div id="dCk" class="sm" style="margin-top:10px"></div>'+
+    '<div><label for="dU">'+D.until+'</label><input id="dU" type="date"></div></div><div id="dCk" class="sm" style="margin-top:10px"></div><p class="sm" style="margin:10px 0 0">'+D.seen+'</p>'+
     '<div class="row"><button class="btn br" type="submit">'+D.upload+'</button><button class="btn" type="button" id="dbBk">'+D.back+'</button></div></form>');
   wide();document.getElementById('dbBk').onclick=open;
   loadDocs();fillReqs();document.getElementById('dbD').onchange=preUpload;
@@ -554,6 +556,12 @@ function queue(){
   shell('<h2>'+D.queue+'</h2><p>'+D.qSub+'</p><p class="sm">'+D.sources+': '+SRC.map(function(s){return '<a target="_blank" rel="noopener" href="'+s[1]+'">'+s[0]+' ↗</a>'}).join(' · ')+'</p><div id="dbQL" class="sm">…</div>'+
     '<div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=open;loadQueue()}
+function dropFiles(){
+  return db.from('documents').select('id,file_path').eq('delete_file',true).not('file_path','is',null).then(function(r){
+    if(r.error)throw r.error;
+    return Promise.all(r.data.map(function(d){return db.storage.from('documents').remove([d.file_path]).then(function(x){if(x.error)throw x.error;
+      return db.rpc('document_file_deleted',{p_id:d.id})}).then(function(x){if(x.error)throw x.error})}))})
+    .catch(function(e){console.error('[SolChain db]',e);msg(D.delErr+(e.message||e))})}
 function loadQueue(){
   db.from('documents').select('*, companies(name,tax_id)').eq('status','pending').order('created_at',{ascending:true}).then(function(r){
     var box=document.getElementById('dbQL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
@@ -572,7 +580,7 @@ function loadQueue(){
     box.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var c=b.closest('.vbox');
       if(b.dataset.a==='verified'&&c.dataset.bad&&!b.dataset.sure){b.dataset.sure='1';return msg(D.again)}
       b.disabled=true;db.rpc('verify_document',{p_id:c.dataset.id,p_status:b.dataset.a,p_method:c.querySelector('.qm').value,p_note:[c.querySelector('.qn').value.trim(),c.dataset.sum?D.chk+': '+c.dataset.sum:''].filter(Boolean).join(' · ')||null}).then(function(r){
-        if(r.error){b.disabled=false;return msg(r.error.message)}msg(D.done,true);loadQueue();supDocs()})}})})}
+        if(r.error){b.disabled=false;return msg(r.error.message)}msg(D.done,true);dropFiles().then(function(){loadQueue();supDocs()})})}})})}
 })();
 </script>`;
 
