@@ -1125,3 +1125,36 @@ Kural tabanlı asistan	Rule-based assistant
 İhtiyacınızı kendi cümlelerinizle yazın; asistan teklif talebini hazırlar, ağdaki doğrulanmış tedarikçileri karşılaştırır ve gerekçesiyle önerir. Prototipte istek kural tabanlı ayrıştırılır; puanlar tedarikçi karnelerinden hesaplanır.	Describe your need in your own words; the assistant drafts the RFQ, compares verified suppliers on the network and recommends with reasons. In this prototype the request is parsed with rules; scores come from supplier scorecards.
 Göstergeler sipariş, teslimat ve kalite kayıtlarından hesaplanır; her kaydın özeti Solana’ya yazılır.	Indicators are calculated from order, delivery and quality records; each record’s hash is written to Solana.
 Açık siparişleriniz, kilitli tutarlarınız ve tedarikçi ağınızın durumu.	Your open orders, locked amounts and the state of your supplier network.
+Diğer	More
+Zamanında teslim	On-time delivery
+Örnek verilerle hazırlanmış tanıtım ekranı. Siparişlerinizi ve tedarikçilerinizin ne kadar güvenilir olduğunu tek yerden görün.	A demo with sample data. See your orders and how reliable your suppliers are, in one place.
+Tedarikçi karnelerini gör	See supplier scorecards
+Zamanında ve tam teslim	On time and in full
+Son 90 gün · hedef %90	Last 90 days · target 90%
+Ortalama tedarikçi puanı	Average supplier score
+100 üzerinden	Out of 100
+Tedarikçi uyarıları	Supplier alerts
+Tedarikçiler malı zamanında mı getiriyor?	Do suppliers deliver on time?
+Aylık zamanında teslim	Monthly on-time delivery
+Demo · örnek veriler	Demo · sample data
+40+ teslimat, puan 90+, 10+ farklı alıcı, bağımsız denetim	40+ deliveries, score 90+, 10+ distinct buyers, independent audit
+20+ teslimat, puan 85+, 5+ farklı alıcı	20+ deliveries, score 85+, 5+ distinct buyers
+10+ teslimat, puan 70+, belgeler geçerli	10+ deliveries, score 70+, certificates valid
+Tedarikçi Zamanında teslim · 90 gün	Supplier On-time delivery · 90 days
+Firmanızın ödeme puanı	Your payment score
+Tedarikçi teslim performansı · Zamanında teslim	Supplier delivery performance · On-time delivery
+Aylık Zamanında teslim	Monthly On-time delivery
+Firmanız · ödeme puanı	Your company · payment score
+Güven iki yönlü ölçülür: tedarikçiler kalite, teslimat, kapasite ve belgeyle; üreticiler ödeme disiplini ve ticari uyumla. Yüksek alıcı puanı tedarikçilerden daha iyi vade ve avans koşulları almanızı sağlar.	Trust is measured both ways: suppliers on quality, delivery, capacity and certificates; manufacturers on payment discipline and commercial conduct. A high buyer score earns you better payment terms and advance conditions from suppliers.
+Seçilen koşul, sistemde malın "teslim edildi" sayıldığı noktayı belirler. Tedarikçi kapısında (EXW, FCA) taşıyıcıya teslim, limanda (FOB, CIF) gemiye yükleme, üretici kapısında (DAP, DDP) tesise varış esas alınır. Zamanında teslim ve avans bu ana göre hesaplanır.	The selected term defines the point at which goods count as delivered. At the supplier gate (EXW, FCA) it is handover to the carrier, at port (FOB, CIF) loading on board, at the manufacturer gate (DAP, DDP) arrival at the plant. On-time delivery and advance are calculated from this moment.
+Ağırlıklar: puan %	Weights: score %
+. Puanlar tedarikçilerin zincirdeki karne hesaplarından okunur.	. Scores are read from the suppliers’ on-chain scorecard accounts.
+Puan oluşmadı	No score yet
+Puan	Score
+Zamanında teslim %	On-time delivery %
+Zamanında teslim · son 12 ay	On-time delivery · last 12 months
+Alıcı puanı	Buyer score
+haksız. Bu karne teklif vermeden önce tedarikçilere görünür; yüksek puan daha uygun teklif almanızı sağlar.	disputes unjustified. Suppliers see this scorecard before they quote; a high score earns you better offers.
+Sıralama puana göre	Sorted by score
+Ödeme puanı	Payment score
+Ortalama puan	Average score

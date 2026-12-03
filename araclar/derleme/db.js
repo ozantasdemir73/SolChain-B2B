@@ -242,9 +242,11 @@ function start(session){
   if(!user)return;
   loadProfile().then(function(p){ui();if(!p||NEEDPW){open();if(!p)return}ready=true;db.rpc('is_platform_admin').then(function(r){admin=!r.error&&r.data===true;autoWs()});supDocs();return loadOrders()}).catch(function(e){console.error('[SolChain db]',e)})}
 
-var last=null;
+var last=null,GIRIS=false;
+/* ?giris=1 (landing page): open the sign-in window, or the workspace when already signed in */
+try{var u1=new URL(location.href);if(u1.searchParams.get('giris')==='1'){GIRIS=true;localStorage.removeItem('scDemo');u1.searchParams.delete('giris');history.replaceState(null,'',u1.pathname+u1.search+u1.hash)}}catch(e){}
 function autoWs(){var d=false;try{d=localStorage.getItem('scDemo')==='1'}catch(e){}if(d)demoChip();else showWs()}
-db.auth.onAuthStateChange(function(ev,session){var id=session&&session.user?session.user.id:null;if(ev==='PASSWORD_RECOVERY'){NEEDPW=true;RESET=true;if(id&&id===last){setTimeout(open,0);return}}if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
+db.auth.onAuthStateChange(function(ev,session){if(ev==='INITIAL_SESSION'&&!session&&GIRIS){GIRIS=false;setTimeout(open,0)}var id=session&&session.user?session.user.id:null;if(ev==='PASSWORD_RECOVERY'){NEEDPW=true;RESET=true;if(id&&id===last){setTimeout(open,0);return}}if(id===last&&ev!=='SIGNED_OUT')return;last=id;setTimeout(function(){start(session)},0)});
 try{var u=new URL(location.href);if(u.searchParams.has('code')){setTimeout(function(){u.searchParams.delete('code');history.replaceState(null,'',u.toString())},1500)}}catch(e){}
 
 function saveOrder(o){

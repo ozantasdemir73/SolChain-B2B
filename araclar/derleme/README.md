@@ -7,6 +7,7 @@ cp index.orig.html F
 node parser.js F      # iki dilli ayrıştırıcı
 node sector.js F      # 11 sektör
 node chain.js F       # Phantom / Solana programı
+node sade.js F        # sade menü, genel bakış ve metinler
 node build.js F dict.txt   # TR→EN sözlük ve dil düğmesi
 node db.js F          # Supabase: giriş, belgeler, pilot alanı
 cp F ../../uygulama/index.html
