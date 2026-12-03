@@ -12,5 +12,7 @@ node db.js F          # Supabase: giriş, belgeler, pilot alanı
 cp F ../../uygulama/index.html
 ```
 
+`onkontrol.js`: belgelerin otomatik ön kontrolü; `db.js` sayfaya kendisi ekler. Testi: `node onkontrol.test.js`
+
 `db.js` yalnızca herkese açık (publishable) Supabase anahtarını içerir; gizli anahtar yoktur.
 Yerel sunucu: `node serve.js <klasör> 5178`

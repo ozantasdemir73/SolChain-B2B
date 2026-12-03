@@ -161,6 +161,9 @@ var D={
   methods:{edevlet_barcode:'e-Devlet barcode check',tse_query:'TSE certificate query',turkak_list:'TÜRKAK accreditation list',issuer_contact:'Confirmed with the issuer',manual:'Manual review'},
   none:'No documents yet.',add:'Upload a document',type:'Document type',ownerSel:'Whose document is it?',
   sector:'Sector',sectorPick:'Choose your sector',req:'Which requirement does it meet?',reqNone:'(not in the checklist)',
+  vkn:'Company tax number (VKN, 10 digits)',saveVkn:'Save tax number',vknBad:'This is not a valid 10-digit tax number.',vknOk:'Tax number saved.',
+  chk:'Automatic pre-check',chkRun:'Checking…',chkSum:function(o,w,b){return o+' OK · '+w+' to look at · '+b+' problem'+(b===1?'':'s')},chkNote:'This only speeds up the review; the official source must still be checked.',
+  openSrc:'Open official page',openCopy:'Copy barcode and open official page',again:'The pre-check found a problem. Click again if you still want to mark it verified.',filled:'Some fields were filled in from the document. Please check them.',
   comp:'Compliance',compSub:'Documents your sector requires. "OK" means verified by SolChain and still valid.',
   cst:{ok:'OK',missing:'Missing',pending:'Pending check',expired:'Expired',too_old:'Not recent enough'},reqd:'Required',rec:'Recommended',maxAge:function(n){return 'issued in the last '+n+' days'},
   saveSector:'Save sector',score:function(a,b){return a+' of '+b+' required documents OK'},
@@ -184,6 +187,9 @@ var D={
   methods:{edevlet_barcode:'e-Devlet barkod doğrulama',tse_query:'TSE belge sorgulama',turkak_list:'TÜRKAK akreditasyon listesi',issuer_contact:'Belgeyi veren kurumla teyit',manual:'Elle inceleme'},
   none:'Henüz belge yok.',add:'Belge yükle',type:'Belge türü',ownerSel:'Belge kime ait?',
   sector:'Sektör',sectorPick:'Sektörünüzü seçin',req:'Hangi şartı karşılıyor?',reqNone:'(kontrol listesinde yok)',
+  vkn:'Şirket vergi numarası (VKN, 10 hane)',saveVkn:'Vergi numarasını kaydet',vknBad:'Geçerli bir 10 haneli vergi numarası değil.',vknOk:'Vergi numarası kaydedildi.',
+  chk:'Otomatik ön kontrol',chkRun:'Kontrol ediliyor…',chkSum:function(o,w,b){return o+' uygun · '+w+' bakılacak · '+b+' sorun'},chkNote:'Bu yalnızca incelemeyi hızlandırır; resmî kaynaktan kontrol yine gerekir.',
+  openSrc:'Resmî sayfayı aç',openCopy:'Barkodu kopyala ve resmî sayfayı aç',again:'Ön kontrolde sorun çıktı. Yine de doğrulamak istiyorsanız tekrar tıklayın.',filled:'Bazı alanlar belgeden okunarak dolduruldu. Lütfen kontrol edin.',
   comp:'Belge uyumu',compSub:'Sektörünüzün istediği belgeler. "Tamam", SolChain tarafından doğrulanmış ve süresi geçmemiş demektir.',
   cst:{ok:'Tamam',missing:'Eksik',pending:'Kontrol bekliyor',expired:'Süresi doldu',too_old:'Güncel değil'},reqd:'Zorunlu',rec:'Önerilen',maxAge:function(n){return 'son '+n+' gün içinde alınmış'},
   saveSector:'Sektörü kaydet',score:function(a,b){return b+' zorunlu belgeden '+a+' tamam'},
@@ -226,7 +232,7 @@ function fnRes(r){if(!r.error){if(r.data&&r.data.error)throw new Error(r.data.er
 function loadProfile(){
   return db.from('profiles').select('id,full_name,role,company_id').eq('id',user.id).maybeSingle().then(function(r){
     if(r.error)throw r.error;prof=r.data;if(!prof){company=null;return null}
-    return db.from('companies').select('id,name,kind,sector').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
+    return db.from('companies').select('id,name,kind,sector,tax_id').eq('id',prof.company_id).single().then(function(c){if(c.error)throw c.error;company=c.data;return prof})})}
 function loadOrders(){if(!SAVE_DEMO)return Promise.resolve();
   return db.from('orders').select('id,order_no,data').not('data','is',null).order('created_at',{ascending:true}).then(function(r){
     if(r.error)throw r.error;ids={};r.data.forEach(function(x){ids[x.order_no]=x.id});saved=r.data.length;
@@ -414,9 +420,11 @@ function fillReqs(){loadReqs().then(function(all){var el=document.getElementById
   el.onchange=function(){var x=all.filter(function(q){return q.code===el.value})[0];if(x)document.getElementById('dT').value=x.doc_type}}).catch(function(e){console.error('[SolChain db]',e)})}
 function cpill(s){var c=s==='ok'?'verified':s==='pending'?'pending':'rejected';return '<span class="pl '+c+'">'+esc(D.cst[s]||s)+'</span>'}
 function compliance(cid,cname,own){
-  shell('<h2>'+D.comp+' · '+esc(cname||'')+'</h2><p>'+D.compSub+'</p>'+(own?'<div class="row" style="margin-top:0"><select id="dbSe2" style="flex:2">'+sectorOpts(company.sector)+'</select><button class="btn" type="button" id="dbSeS">'+D.saveSector+'</button></div>':'')+
+  shell('<h2>'+D.comp+' · '+esc(cname||'')+'</h2><p>'+D.compSub+'</p>'+(own?'<div class="row" style="margin-top:0"><select id="dbSe2" style="flex:2">'+sectorOpts(company.sector)+'</select><button class="btn" type="button" id="dbSeS">'+D.saveSector+'</button></div><label for="dbVk">'+D.vkn+'</label><div class="row" style="margin-top:0"><input id="dbVk" inputmode="numeric" maxlength="10" style="flex:2" value="'+esc(company.tax_id||'')+'"><button class="btn" type="button" id="dbVkS">'+D.saveVkn+'</button></div>':'')+
     '<div id="dbCL" class="sm" style="margin-top:12px">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=own?open:suppliersWin;
+  if(own)document.getElementById('dbVkS').onclick=function(){var t=v('dbVk');if(t&&!window.scCheck.vknOk(t))return msg(D.vknBad);
+    db.from('companies').update({tax_id:t||null}).eq('id',company.id).then(function(r){if(r.error)return msg(r.error.message);company.tax_id=t||null;msg(D.vknOk,true)})};
   if(own)document.getElementById('dbSeS').onclick=function(){var se=v('dbSe2')||null;db.from('companies').update({sector:se}).eq('id',company.id).then(function(r){if(r.error)return msg(r.error.message);company.sector=se;compliance(cid,cname,own)})};
   db.rpc('company_compliance',{p_company:cid}).then(function(r){var box=document.getElementById('dbCL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     var req=r.data.filter(function(x){return x.required}),ok=req.filter(function(x){return x.state==='ok'}).length;
@@ -474,10 +482,10 @@ function docs(){
     '<div><label for="dB">'+D.barcode+'</label><input id="dB" maxlength="80"></div>'+
     '<div><label for="dF">'+D.file+'</label><input id="dF" type="file" accept="application/pdf,image/png,image/jpeg" required></div>'+
     '<div><label for="dA">'+D.issued+'</label><input id="dA" type="date"></div>'+
-    '<div><label for="dU">'+D.until+'</label><input id="dU" type="date"></div></div>'+
+    '<div><label for="dU">'+D.until+'</label><input id="dU" type="date"></div></div><div id="dCk" class="sm" style="margin-top:10px"></div>'+
     '<div class="row"><button class="btn br" type="submit">'+D.upload+'</button><button class="btn" type="button" id="dbBk">'+D.back+'</button></div></form>');
   wide();document.getElementById('dbBk').onclick=open;
-  loadDocs();fillReqs();
+  loadDocs();fillReqs();document.getElementById('dbD').onchange=preUpload;
   document.getElementById('dbD').onsubmit=function(e){e.preventDefault();upload()}}
 function supDocs(){if(!company||!window.scApp||!window.scApp.setDocs)return;db.from('documents_v').select('supplier_ref,doc_type,issuer,valid_until,days_left,effective_status').eq('company_id',company.id).not('supplier_ref','is',null).then(function(r){if(r.error)return console.error('[SolChain db]',r.error);window.scApp.setDocs(r.data.map(function(d){return {ref:d.supplier_ref,l:D.types[d.doc_type]||d.doc_type,iss:d.issuer,until:d.valid_until,left:d.days_left,s:d.effective_status,sl:D.st[d.effective_status]||d.effective_status}}))})}
 function loadDocs(){supDocs();
@@ -501,29 +509,67 @@ function upload(){
     return db.from('documents').insert({company_id:company.id,requirement_code:v('dR')||null,supplier_ref:v('dS')||null,supplier_name:v('dS')?document.getElementById('dS').selectedOptions[0].textContent:null,doc_type:v('dT'),issuer:issuer,doc_no:v('dN')||null,barcode:v('dB')||null,
       issued_on:iss,valid_until:unt,file_path:path,file_sha256:sha}).select('id').single()}).then(function(r){
     if(r.error)throw r.error;id=r.data.id;busy(false);
-    document.getElementById('dbD').reset();msg(D.uploaded,true);loadDocs();
+    document.getElementById('dbD').reset();document.getElementById('dCk').innerHTML='';PRE={};msg(D.uploaded,true);loadDocs();
     if(window.scApp&&window.scApp.anchor)window.scApp.anchor('DOC-'+id.replace(/-/g,'').slice(0,28),'upload_document',sha,function(sig){
       db.from('documents').update({tx_signature:sig,network:'devnet'}).eq('id',id).then(function(u){if(u.error)console.error('[SolChain db]',u.error);else{toast(D.anchored);if(document.getElementById('dbList'))loadDocs()}})})
   }).catch(function(e){busy(false);msg(e.message||String(e))})}
+
+var PRE={};
+function today(){return new Date().toLocaleDateString('sv-SE')}
+function maxAge(code){var x=(REQS||[]).filter(function(q){return q.code===code})[0];return x&&x.max_age_days||null}
+function ckHtml(a){var c={ok:['verified','✓'],warn:['pending','!'],bad:['rejected','✕']};
+  return '<ul style="list-style:none;padding:0;margin:6px 0">'+a.map(function(x){return '<li style="margin-bottom:4px"><span class="pl '+c[x.s][0]+'">'+c[x.s][1]+'</span> '+esc(x.m)+'</li>'}).join('')+'</ul>'}
+function ckCount(a){function n(s){return a.filter(function(x){return x.s===s}).length}return D.chkSum(n('ok'),n('warn'),n('bad'))}
+function preUpload(){
+  var f=document.getElementById('dF').files[0],box=document.getElementById('dCk');if(!f){box.innerHTML='';return}
+  var first=PRE.f!==f;if(first){box.textContent=D.chkRun;PRE={f:f,text:f.type==='application/pdf'?f.arrayBuffer().then(window.scCheck.pdfText):Promise.resolve(null)}}
+  PRE.text.then(function(text){
+    if(PRE.f!==f||!document.getElementById('dCk'))return;var filled=false;
+    if(first&&text){var r=window.scCheck.read(text);[['dB',r.code],['dA',r.issued],['dU',r.until]].forEach(function(x){var e=document.getElementById(x[0]);if(x[1]&&!e.value){e.value=x[1];filled=true}})}
+    var sel=document.getElementById('dS'),sup=sel&&sel.value?sel.selectedOptions[0].textContent:null;
+    var a=window.scCheck.analyze({doc_type:v('dT'),issued_on:v('dA'),valid_until:v('dU'),barcode:v('dB')},{today:today(),name:sup||company.name,taxId:sup?null:company.tax_id,maxAge:maxAge(v('dR')),text:text},L);
+    box.innerHTML='<b>'+D.chk+'</b> · '+ckCount(a)+(filled?'<br>'+D.filled:'')+ckHtml(a)})}
+
+var OFFICIAL={tax_certificate:'https://www.turkiye.gov.tr/gelir-idaresi-baskanligi',iso_certificate:'https://www.iafcertsearch.org',tse_certificate:'https://www.tse.org.tr',lab_report:'https://www.turkak.org.tr',accreditation:'https://www.turkak.org.tr'};
+var METHOD={activity_certificate:'edevlet_barcode',sgk_no_debt:'edevlet_barcode',tax_certificate:'edevlet_barcode',tse_certificate:'tse_query',lab_report:'turkak_list',accreditation:'turkak_list'};
+function autoCheck(list){
+  var p=loadReqs().catch(function(){});
+  list.forEach(function(d){p=p.then(function(){
+    var card=document.querySelector('.vbox[data-id="'+d.id+'"]');if(!card)return;var box=card.querySelector('.ck');
+    return Promise.all([d.file_path?db.storage.from('documents').download(d.file_path):{data:null},
+      d.file_sha256?db.from('documents').select('company_id').eq('file_sha256',d.file_sha256).neq('id',d.id):{data:[]}]).then(function(q){
+      if(q[0].error)throw q[0].error;var dup=q[1].data||[];
+      return (q[0].data?q[0].data.arrayBuffer():Promise.resolve(null)).then(function(buf){
+        if(!buf)return [null,undefined];
+        return Promise.all([crypto.subtle.digest('SHA-256',buf).then(hex),/[.]pdf$/.test(d.file_path)?window.scCheck.pdfText(buf):null])}).then(function(x){
+        var co=d.companies||{},a=window.scCheck.analyze(d,{today:today(),name:d.supplier_name||co.name,taxId:d.supplier_name?null:co.tax_id,maxAge:maxAge(d.requirement_code),text:x[1],sha:x[0],
+          dupOther:dup.filter(function(z){return z.company_id!==d.company_id}).length,dupOwn:dup.length},L);
+        card.dataset.bad=a.some(function(z){return z.s==='bad'})?'1':'';card.dataset.sum=ckCount(a);
+        box.innerHTML='<b>'+D.chk+'</b> · '+ckCount(a)+ckHtml(a)+D.chkNote})
+    }).catch(function(e){box.textContent=D.chk+': '+(e.message||e)})})})}
 
 function queue(){
   shell('<h2>'+D.queue+'</h2><p>'+D.qSub+'</p><p class="sm">'+D.sources+': '+SRC.map(function(s){return '<a target="_blank" rel="noopener" href="'+s[1]+'">'+s[0]+' ↗</a>'}).join(' · ')+'</p><div id="dbQL" class="sm">…</div>'+
     '<div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=open;loadQueue()}
 function loadQueue(){
-  db.from('documents').select('*, companies(name)').eq('status','pending').order('created_at',{ascending:true}).then(function(r){
+  db.from('documents').select('*, companies(name,tax_id)').eq('status','pending').order('created_at',{ascending:true}).then(function(r){
     var box=document.getElementById('dbQL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     if(!r.data.length){box.textContent=D.qNone;return}
     box.className='';box.innerHTML=r.data.map(function(d){return '<div class="vbox" data-id="'+d.id+'"><b>'+esc(D.types[d.doc_type]||d.doc_type)+'</b> · '+esc(d.issuer)+
       '<dl style="margin-top:8px"><dt>'+D.company+'</dt><dd>'+esc(d.companies&&d.companies.name?d.companies.name:d.company_id.slice(0,8))+(d.supplier_name?' → '+esc(d.supplier_name):'')+'</dd>'+
       (d.doc_no?'<dt>'+D.no+'</dt><dd>'+esc(d.doc_no)+'</dd>':'')+(d.barcode?'<dt>'+D.barcode+'</dt><dd><code>'+esc(d.barcode)+'</code></dd>':'')+
       '<dt>'+D.until+'</dt><dd>'+esc(d.valid_until||'–')+'</dd><dt>'+D.hash+'</dt><dd><code class="sm">'+esc((d.file_sha256||'').slice(0,24))+'…</code> '+fileLink(d)+'</dd></dl>'+
-      '<label>'+D.method+'</label><select class="qm">'+Object.keys(D.methods).map(function(k){return '<option value="'+k+'">'+D.methods[k]+'</option>'}).join('')+'</select>'+
+      '<div class="ck sm" style="margin:8px 0">'+D.chkRun+'</div><button class="btn" type="button" data-src="'+esc(OFFICIAL[d.doc_type]||'https://www.turkiye.gov.tr/belge-dogrulama')+'" data-code="'+esc(d.barcode||'')+'">'+(d.barcode?D.openCopy:D.openSrc)+' ↗</button>'+
+      '<label>'+D.method+'</label><select class="qm">'+Object.keys(D.methods).map(function(k){return '<option value="'+k+'"'+(k===(METHOD[d.doc_type]||'manual')?' selected':'')+'>'+D.methods[k]+'</option>'}).join('')+'</select>'+
       '<label>'+D.note+'</label><input class="qn" maxlength="300">'+
       '<div class="row"><button class="btn br" type="button" data-a="verified">'+D.verify+'</button><button class="btn bad" type="button" data-a="rejected">'+D.reject+'</button></div></div>'}).join('');
     bindFiles();
+    autoCheck(r.data);
+    box.querySelectorAll('[data-src]').forEach(function(b){b.onclick=function(){if(b.dataset.code&&navigator.clipboard)navigator.clipboard.writeText(b.dataset.code).catch(function(){});window.open(b.dataset.src,'_blank','noopener')}});
     box.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var c=b.closest('.vbox');
-      b.disabled=true;db.rpc('verify_document',{p_id:c.dataset.id,p_status:b.dataset.a,p_method:c.querySelector('.qm').value,p_note:c.querySelector('.qn').value.trim()||null}).then(function(r){
+      if(b.dataset.a==='verified'&&c.dataset.bad&&!b.dataset.sure){b.dataset.sure='1';return msg(D.again)}
+      b.disabled=true;db.rpc('verify_document',{p_id:c.dataset.id,p_status:b.dataset.a,p_method:c.querySelector('.qm').value,p_note:[c.querySelector('.qn').value.trim(),c.dataset.sum?D.chk+': '+c.dataset.sum:''].filter(Boolean).join(' · ')||null}).then(function(r){
         if(r.error){b.disabled=false;return msg(r.error.message)}msg(D.done,true);loadQueue();supDocs()})}})})}
 })();
 </script>`;
@@ -531,6 +577,7 @@ function loadQueue(){
 rep('</head>', css + '\n</head>');
 const i = h.lastIndexOf('</body>');
 if (i < 0) throw new Error('no </body>');
-h = h.slice(0, i) + js + '\n' + h.slice(i);
+const check = '<script>\n' + fs.readFileSync(__dirname + '/onkontrol.js', 'utf8') + '</script>\n';
+h = h.slice(0, i) + check + js + '\n' + h.slice(i);
 fs.writeFileSync(F, h);
 console.log('db.js ok');

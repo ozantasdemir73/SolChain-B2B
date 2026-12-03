@@ -1124,3 +1124,4 @@ sevkiyatta	at shipment
 Kural tabanlı asistan	Rule-based assistant
 İhtiyacınızı kendi cümlelerinizle yazın; asistan teklif talebini hazırlar, ağdaki doğrulanmış tedarikçileri karşılaştırır ve gerekçesiyle önerir. Prototipte istek kural tabanlı ayrıştırılır; puanlar tedarikçi karnelerinden hesaplanır.	Describe your need in your own words; the assistant drafts the RFQ, compares verified suppliers on the network and recommends with reasons. In this prototype the request is parsed with rules; scores come from supplier scorecards.
 Göstergeler sipariş, teslimat ve kalite kayıtlarından hesaplanır; her kaydın özeti Solana’ya yazılır.	Indicators are calculated from order, delivery and quality records; each record’s hash is written to Solana.
+Açık siparişleriniz, kilitli tutarlarınız ve tedarikçi ağınızın durumu.	Your open orders, locked amounts and the state of your supplier network.
