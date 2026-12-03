@@ -1,0 +1,61 @@
+// Tests every database script in a local Postgres (no Supabase project needed).
+// npm install @electric-sql/pglite && node test.mjs .
+import {PGlite} from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';import fs from 'fs';import assert from 'assert';
+const D=process.argv[2];const db=new PGlite({extensions:{pgcrypto}});
+// minimal Supabase stand-in
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema extensions;create schema auth;create schema storage;
+create table auth.users(id uuid primary key,email text);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('t.uid',true),'')::uuid$$;
+create function auth.email() returns text language sql stable as $$select email from auth.users where id=auth.uid()$$;
+create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('email',auth.email())$$;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;
+create function storage.foldername(n text) returns text[] language sql immutable as $$select (string_to_array(n,'/'))[1:array_length(string_to_array(n,'/'),1)-1]$$;
+grant usage on schema auth,storage,extensions to authenticated,anon,service_role;grant all on storage.objects to authenticated;grant execute on all functions in schema auth to authenticated;grant select on auth.users to authenticated;
+alter default privileges revoke execute on functions from public;`);
+const run=async f=>{try{await db.exec(fs.readFileSync(D+'/'+f,'utf8'))}catch(e){console.log('FAIL',f,e.message);process.exit(1)}};
+for(const f of ['schema.sql','02_documents.sql','03_pilot.sql','04_trade.sql','05_file_deletion.sql'])await run(f);
+const U={b:'00000000-0000-0000-0000-00000000000b',s:'00000000-0000-0000-0000-00000000000c',a:'00000000-0000-0000-0000-00000000000a'};
+for(const k in U)await db.query('insert into auth.users values($1,$2)',[U[k],k+'@x.com']);
+const as=async(u,q,p=[])=>{await db.exec(`reset role;set t.uid='${u?U[u]:''}';set role authenticated`);try{return (await db.query(q,p)).rows}finally{await db.exec('reset role')}};
+const bad=async(u,q,p)=>{try{await as(u,q,p)}catch(e){return e.message}throw new Error('should fail: '+q)};
+const own=async(q,p=[])=>{await db.exec('reset role');return (await db.query(q,p)).rows};
+for(const [k,n,t] of [['b','Alici','manufacturer'],['s','Satici','supplier'],['a','SolChain','manufacturer']])await as(k,'select create_company_and_profile($1,$2,$3)',[n,t,'Ad Soyad']);
+await own('insert into platform_admins values($1)',[U.a]);
+const C=Object.fromEntries((await own('select p.id u,p.company_id c from profiles p')).map(x=>[x.u,x.c]));
+const L=(await as('b',"select invite_supplier('s@x.com') i"))[0].i;await as('s','select accept_invite($1)',[L]);
+const mk=async no=>(await as('b',"select create_trade_order($1,$2,'Panel',10,'ton',5,current_date+5,'not|lu') i",[C[U.s],no]))[0].i;
+const step=(u,o,k,q=null)=>as(u,'select trade_step($1,$2,$3,null,null)',[o,k,q]);
+// an order made before part 6 (old hashes), then the migration
+const o1=await mk('P1');await step('s',o1,'confirmed');
+await run('06_proof_privacy.sql');await run('06_proof_privacy.sql'); // also safe to run twice
+await step('s',o1,'shipped');await step('b',o1,'received',9.5);await step('b',o1,'accepted');
+let r=await as('b','select * from trade_check($1)',[o1]);assert.equal(r.length,5);assert(r.every(x=>x.ok),JSON.stringify(r));
+assert((await as('s','select * from trade_check($1)',[o1])).every(x=>x.ok));
+await db.exec("set timezone='Asia/Tokyo';set datestyle='German'");assert((await as('b','select * from trade_check($1)',[o1])).every(x=>x.ok),'locale');
+// tampering
+const ids=r.map(x=>x.id);await own('update trade_events set qty=10 where id=$1',[ids[3]]);
+r=await as('b','select * from trade_check($1)',[o1]);assert.deepEqual(r.map(x=>x.ok),[true,true,true,false,true]);await own('update trade_events set qty=9.5 where id=$1',[ids[3]]);
+const o2=await mk('P2');await step('s',o2,'confirmed');await step('s',o2,'shipped');const e2=await own('select id from trade_events where order_id=$1 order by id',[o2]);await own('delete from trade_events where id=$1',[e2[1].id]);
+assert.deepEqual((await as('b','select * from trade_check($1)',[o2])).map(x=>x.ok),[true,false]);
+// admin sees no orders, no events, cannot check
+assert.equal((await as('a','select * from trade_orders')).length,0);assert.equal((await as('a','select * from trade_events')).length,0);assert.match(await bad('a','select * from trade_check($1)',[o1]),/not your order/);
+assert.equal((await as('b','select * from trade_orders')).length,2);assert((await as('s','select * from trade_events')).length>0);
+assert.match(await bad('b',"select trade_log($1,'accepted',1,null,null)",[o1]),/permission denied/);assert.match(await bad('b','update trade_events set qty=1'),/permission denied/);
+// files: admin must log first
+const path=C[U.s]+'/x.pdf';await own("insert into storage.objects(bucket_id,name) values('documents',$1)",[path]);
+const doc=(await as('s',"insert into documents(company_id,doc_type,issuer,file_path) values($1,'other','SGK',$2) returning id",[C[U.s],path]))[0].id;
+const see=u=>as(u,'select name from storage.objects');
+assert.equal((await see('s')).length,1);assert.equal((await see('b')).length,0);assert.equal((await see('a')).length,0);
+assert.match(await bad('b',"select log_document_access($1,'open')",[doc]),/only platform admins/);
+await as('a',"select log_document_access($1,'open')",[doc]);assert.equal((await see('a')).length,1);
+assert.equal((await as('s','select * from document_access_log')).length,1);assert.equal((await as('b','select * from document_access_log')).length,0);
+await own("update document_access_log set created_at=now()-interval '11 minutes'");assert.equal((await see('a')).length,0);
+// decision and deletion
+await as('a',"select log_document_access($1,'delete')",[doc]);assert.equal((await as('a','delete from storage.objects returning name')).length,0,'not before decision');
+await as('a',"select verify_document($1,'verified','edevlet_barcode',null)",[doc]);assert.match(await bad('a','select document_file_deleted($1)',[doc]),/still exists/);
+assert.equal((await as('a','delete from storage.objects returning name')).length,1);await as('a','select document_file_deleted($1)',[doc]);
+assert.equal((await own('select file_path from documents where id=$1',[doc]))[0].file_path,null);
+// the server function's role
+await db.exec('set role service_role');await db.query('select id,kind,record_hash from trade_events');await db.query("update trade_events set tx_signature='x',network='devnet' where id=$1",[ids[0]]);let m='';try{await db.query('update trade_events set qty=1')}catch(e){m=e.message}assert.match(m,/permission denied/);await db.exec('reset role');
+console.log('ALL SQL TESTS PASSED');

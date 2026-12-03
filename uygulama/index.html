@@ -1436,6 +1436,7 @@ var D={
   sector:'Sector',sectorPick:'Choose your sector',req:'Which requirement does it meet?',reqNone:'(not in the checklist)',
   vkn:'Company tax number (VKN, 10 digits)',saveVkn:'Save tax number',vknBad:'This is not a valid 10-digit tax number.',vknOk:'Tax number saved.',
   seen:'Only SolChain verification staff open your file. It is deleted once they decide; the result and a fingerprint of the file stay.',gone:'File deleted',delErr:'Decision saved, but the file could not be deleted: ',
+  opened:'Opened by staff: ',
   chk:'Automatic pre-check',chkRun:'Checking…',chkSum:function(o,w,b){return o+' OK · '+w+' to look at · '+b+' problem'+(b===1?'':'s')},chkNote:'This only speeds up the review; the official source must still be checked.',
   openSrc:'Open official page',openCopy:'Copy barcode and open official page',again:'The pre-check found a problem. Click again if you still want to mark it verified.',filled:'Some fields were filled in from the document. Please check them.',
   comp:'Compliance',compSub:'Documents your sector requires. "OK" means verified by SolChain and still valid.',
@@ -1463,6 +1464,7 @@ var D={
   sector:'Sektör',sectorPick:'Sektörünüzü seçin',req:'Hangi şartı karşılıyor?',reqNone:'(kontrol listesinde yok)',
   vkn:'Şirket vergi numarası (VKN, 10 hane)',saveVkn:'Vergi numarasını kaydet',vknBad:'Geçerli bir 10 haneli vergi numarası değil.',vknOk:'Vergi numarası kaydedildi.',
   seen:'Dosyanızı yalnızca SolChain doğrulama yetkilisi açar. Karar verilince dosya silinir; sonuç ve dosyanın parmak izi kalır.',gone:'Dosya silindi',delErr:'Karar kaydedildi ama dosya silinemedi: ',
+  opened:'Yetkili açtı: ',
   chk:'Otomatik ön kontrol',chkRun:'Kontrol ediliyor…',chkSum:function(o,w,b){return o+' uygun · '+w+' bakılacak · '+b+' sorun'},chkNote:'Bu yalnızca incelemeyi hızlandırır; resmî kaynaktan kontrol yine gerekir.',
   openSrc:'Resmî sayfayı aç',openCopy:'Barkodu kopyala ve resmî sayfayı aç',again:'Ön kontrolde sorun çıktı. Yine de doğrulamak istiyorsanız tekrar tıklayın.',filled:'Bazı alanlar belgeden okunarak dolduruldu. Lütfen kontrol edin.',
   comp:'Belge uyumu',compSub:'Sektörünüzün istediği belgeler. "Tamam", SolChain tarafından doğrulanmış ve süresi geçmemiş demektir.',
@@ -1582,7 +1584,7 @@ function open(){
     '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="dbCh" style="width:auto;margin-top:3px"'+(window.scApp&&window.scApp.chainOn()?' checked':'')+'><span>'+D.chainLbl+'</span></label>'+'<div class="row"><button class="btn" type="button" id="dbOut">'+T.out+'</button><button class="btn" type="button" id="dbCl">'+T.close+'</button></div>');
   document.getElementById('dbOut').onclick=function(){db.auth.signOut().then(function(){location.reload()})};
   document.getElementById('dbWs').onclick=function(){close();showWs()};document.getElementById('dbDocs').onclick=docs;document.getElementById('dbComp').onclick=function(){compliance(company.id,company.name,true)};if(document.getElementById('dbBuy'))document.getElementById('dbBuy').onclick=buyers;if(document.getElementById('dbSup'))document.getElementById('dbSup').onclick=suppliersWin;document.getElementById('dbCh').onchange=function(e){try{if(e.target.checked)localStorage.setItem('scChain','1');else localStorage.removeItem('scChain')}catch(x){}var u=new URL(location.href);u.searchParams.delete('chain');location.href=u.toString()};
-  if(admin)document.getElementById('dbQ').onclick=queue;
+  if(admin){document.getElementById('dbQ').onclick=queue;walletInfo()}
   document.getElementById('dbCl').onclick=close}
 
 /* ---- pilot workspace: real orders, steps and scorecards ---- */
@@ -1594,7 +1596,7 @@ var W={
   confirm:'Confirm',reject:'Reject',ship:'Mark shipped',receive:'Record receipt',recvQty:'Received',recvDate:'Date',accept:'Accept quality',dispute:'Dispute',cancel:'Cancel',history:'History',saved:'Step recorded.',
   cards:'Supplier scorecards',myCard:'My scorecard',cardsSub:'Calculated only from real orders on SolChain, across all buyers. With fewer than 3 deliveries the score is not shown.',
   otif:'On time & in full',quality:'Quality acceptance',confH:'Avg. confirmation',docs:'Required documents',dels:'Deliveries',notEnough:'Not enough data yet',h:' h',noSup:'No connected suppliers yet.',
-  hashT:'Record hash (SHA-256)'},
+  hashT:'Record hash (SHA-256)',okRec:'✓ unchanged',badRec:'✕ This record was changed later!',onChain:'on Solana ↗',wl:'SolChain’s Solana wallet (devnet): '},
  tr:{title:'Pilot alanı',lead:'Yalnızca gerçek verileriniz. Örnek tedarikçili demo ayrı tutulur.',demo:'Demoyu aç',back:'Pilot alanına dön',demoChip:'Demo · örnek veri — Pilot alanına dön',acct:'Hesap',
   newOrder:'Yeni sipariş',supplier:'Tedarikçi',buyer:'Alıcı',orderNo:'Sipariş no.',material:'Malzeme',qty:'Miktar',unit:'Birim',price:'Birim fiyat (TL)',due:'Söz verilen teslim',note:'Not',create:'Siparişi oluştur',
   noLinked:'Önce bir tedarikçi bağlayın: Hesap → Tedarikçilerim.',orders:'Siparişler',noOrders:'Henüz sipariş yok.',created:'Sipariş oluşturuldu ve tedarikçiye gönderildi.',
@@ -1602,7 +1604,7 @@ var W={
   confirm:'Onayla',reject:'Reddet',ship:'Sevk edildi',receive:'Teslim alındı',recvQty:'Gelen',recvDate:'Tarih',accept:'Kaliteyi kabul et',dispute:'İtiraz et',cancel:'İptal et',history:'Geçmiş',saved:'Adım kaydedildi.',
   cards:'Tedarikçi karneleri',myCard:'Karnem',cardsSub:'Yalnızca SolChain’deki gerçek siparişlerden, tüm alıcılar üzerinden hesaplanır. 3’ten az teslimatta puan gösterilmez.',
   otif:'Zamanında ve tam',quality:'Kalite kabulü',confH:'Ort. onay süresi',docs:'Zorunlu belgeler',dels:'Teslimat',notEnough:'Henüz yeterli veri yok',h:' sa',noSup:'Henüz bağlı tedarikçi yok.',
-  hashT:'Kayıt özeti (SHA-256)'}}[L==='tr'?'tr':'en'];
+  hashT:'Kayıt özeti (SHA-256)',okRec:'✓ değişmemiş',badRec:'✕ Bu kayıt sonradan değiştirilmiş!',onChain:'Solana’da ↗',wl:'SolChain’in Solana cüzdanı (devnet): '}}[L==='tr'?'tr':'en'];
 var pw=null,chip=null,LINKS=[];
 function nf(x,d){return x==null?'–':Number(x).toLocaleString(L==='tr'?'tr-TR':'en-US',{maximumFractionDigits:d==null?2:d})}
 function stCls(s){return s==='accepted'?'good':s==='rejected'||s==='disputed'||s==='cancelled'?'badp':s==='sent'||s==='received'?'wait':''}
@@ -1652,9 +1654,19 @@ function newForm(){
   document.getElementById('pwF').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;
     db.rpc('create_trade_order',{p_supplier:v('pS'),p_order_no:v('pN'),p_material:v('pM'),p_qty:+v('pQ'),p_unit:v('pU'),p_price:+v('pP'),p_due:v('pD'),p_note:v('pT')||null}).then(function(r){
       b.disabled=false;if(r.error)return pmsg(r.error.message);pmsg(W.created,true);e.target.reset();document.getElementById('pN').value='';refreshWs()})}}
+function txLink(sig,net){return sig&&net==='devnet'?'<a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/'+esc(sig)+'?cluster=devnet">'+W.onChain+'</a>':''}
+var ANCH={};
+function anchorMissing(list){   // the server writes missing hashes to Solana; one try per new step
+  var p=Promise.resolve();
+  list.forEach(function(o){var left=(o.trade_events||[]).filter(function(e){return !e.tx_signature}).length,k=o.id+':'+left;if(!left||ANCH[k])return;ANCH[k]=1;
+    p=p.then(function again(){return db.functions.invoke('anchor-record',{body:{order:o.id}}).then(fnRes).then(function(d){
+      (d.ids||[]).forEach(function(i){var e=document.querySelector('[data-tx="'+i+'"]');if(e)e.innerHTML=txLink(d.signature,'devnet')});
+      if(d.anchored===5)return again()})}).catch(function(e){console.warn('[SolChain] anchor',e.message||e)})})}
+function walletInfo(){var m=document.getElementById('dbMsg');if(!m)return;var p=document.createElement('p');p.className='sm';p.style.margin='12px 0 0';m.parentNode.insertBefore(p,m);
+  db.functions.invoke('anchor-record',{body:{info:true}}).then(fnRes).then(function(d){p.innerHTML=W.wl+'<code style="user-select:all;word-break:break-all">'+esc(d.wallet)+'</code> · '+nf(d.sol,3)+' SOL'}).catch(function(e){p.textContent=W.wl+(e.message||e)})}
 function wsOrders(){
   var buyer=company.kind!=='supplier';
-  db.from('trade_orders').select('*,buyer:companies!trade_orders_buyer_company_id_fkey(name),supplier:companies!trade_orders_supplier_company_id_fkey(name),trade_events(id,kind,qty,event_date,note,record_hash,created_at)').order('created_at',{ascending:false}).then(function(r){
+  db.from('trade_orders').select('*,buyer:companies!trade_orders_buyer_company_id_fkey(name),supplier:companies!trade_orders_supplier_company_id_fkey(name),trade_events(id,kind,qty,event_date,note,record_hash,created_at,tx_signature,network)').order('created_at',{ascending:false}).then(function(r){
     var box=document.getElementById('pwOrders');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     if(!r.data.length){box.textContent=W.noOrders;return}
     var today=new Date().toISOString().slice(0,10);
@@ -1668,8 +1680,10 @@ function wsOrders(){
         var ev=(o.trade_events||[]).sort(function(x,y){return x.id-y.id});
         return '<tr data-o="'+o.id+'"><td><b>'+esc(o.order_no)+'</b><br><button class="lnk sm" type="button" data-h="'+o.id+'">'+W.history+' ('+ev.length+')</button></td><td>'+esc(me?(o.supplier&&o.supplier.name):(o.buyer&&o.buyer.name))+'</td><td>'+esc(o.material)+'</td><td>'+nf(o.quantity,3)+' '+esc(o.unit)+'<br><span class="sm">'+nf(o.unit_price)+' TL</span></td><td>'+esc(o.due_date)+'</td>'+
           '<td><span class="pl '+stCls(o.status)+'">'+esc(W.st[o.status]||o.status)+'</span></td><td><div class="acts">'+a+'</div></td></tr>'+
-          '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="tl">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
-    box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){var t=box.querySelector('[data-hr="'+b.dataset.h+'"]');t.hidden=!t.hidden}});
+          '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="tl">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span> <b data-ck="'+e.id+'"></b> <span data-tx="'+e.id+'">'+txLink(e.tx_signature,e.network)+'</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){var t=box.querySelector('[data-hr="'+b.dataset.h+'"]');t.hidden=!t.hidden;
+      if(!t.hidden)db.rpc('trade_check',{p_order:b.dataset.h}).then(function(r){if(r.error)return pmsg(r.error.message);r.data.forEach(function(x){var e=t.querySelector('[data-ck="'+x.id+'"]');if(e){e.textContent=x.ok?W.okRec:W.badRec;e.style.color=x.ok?'var(--ok)':'var(--bad)'}})})}});
+    anchorMissing(r.data);
     box.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){var tr=b.closest('tr'),q=tr.querySelector('.rq'),d=tr.querySelector('.rd');b.disabled=true;
       db.rpc('trade_step',{p_order:tr.dataset.o,p_kind:b.dataset.k,p_qty:q?+q.value:null,p_date:d?d.value:null,p_note:null}).then(function(r){
         if(r.error){b.disabled=false;return pmsg(r.error.message)}pmsg(W.saved,true);wsOrders();cards()})}})})}
@@ -1745,9 +1759,10 @@ function hex(buf){return Array.from(new Uint8Array(buf)).map(function(b){return 
 function wide(){if(ov)ov.querySelector('.dbm').classList.add('wide')}
 function pill(d){var s=d.effective_status||d.status;return '<span class="pl '+s+'">'+esc(D.st[s]||s)+'</span>'}
 function fileLink(d){return d.file_path?'<button class="lnk" type="button" data-f="'+esc(d.file_path)+'">'+D.open+'</button>':d.file_deleted_at?'<span class="sm">'+D.gone+'</span>':''}
+function logAccess(d,a){return db.rpc('log_document_access',{p_id:d.id,p_action:a}).then(function(r){if(r.error)throw r.error})}
 function bindFiles(){if(!ov)return;ov.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){
   var w=window.open('about:blank','_blank');
-  db.storage.from('documents').createSignedUrl(b.dataset.f,120).then(function(r){if(r.error){if(w)w.close();return msg(r.error.message)}if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl})}})}
+  var c=b.closest('.vbox');(c?logAccess({id:c.dataset.id},'open'):Promise.resolve()).then(function(){return db.storage.from('documents').createSignedUrl(b.dataset.f,120)}).catch(function(e){return {error:e}}).then(function(r){if(r.error){if(w)w.close();return msg(r.error.message)}if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl})}})}
 function chainCell(d){return d.network==='devnet'&&d.tx_signature?'<a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/'+esc(d.tx_signature)+'?cluster=devnet">devnet ↗</a>':'<span class="sm">–</span>'}
 function docs(){
   shell('<h2>'+D.docs+'</h2><p>'+D.docsSub+'</p><div id="dbList" class="sm">…</div>'+
@@ -1771,8 +1786,9 @@ function loadDocs(){supDocs();
     if(!r.data.length){box.textContent=D.none;return}
     box.className='';box.innerHTML='<table><thead><tr><th>'+D.type+'</th><th>'+D.issuer+'</th><th>'+D.until+'</th><th></th><th>'+D.chain+'</th><th></th></tr></thead><tbody>'+
       r.data.map(function(d){return '<tr><td>'+esc(D.types[d.doc_type]||d.doc_type)+'<br><span class="sm">'+esc(d.supplier_name||D.own)+(d.doc_no?' · '+esc(d.doc_no):'')+'</span></td><td>'+esc(d.issuer)+'</td><td>'+
-        (d.valid_until?esc(d.valid_until)+'<br><span class="sm">'+D.daysLeft(d.days_left)+'</span>':'–')+'</td><td>'+pill(d)+(d.verify_method?'<br><span class="sm">'+esc(D.methods[d.verify_method]||d.verify_method)+'</span>':'')+'</td><td>'+chainCell(d)+'</td><td>'+fileLink(d)+'</td></tr>'}).join('')+'</tbody></table>';
-    bindFiles()})}
+        (d.valid_until?esc(d.valid_until)+'<br><span class="sm">'+D.daysLeft(d.days_left)+'</span>':'–')+'</td><td>'+pill(d)+(d.verify_method?'<br><span class="sm">'+esc(D.methods[d.verify_method]||d.verify_method)+'</span>':'')+'</td><td>'+chainCell(d)+'</td><td>'+fileLink(d)+'<br><span class="sm" data-lg="'+d.id+'"></span></td></tr>'}).join('')+'</tbody></table>';
+    bindFiles();
+    db.from('document_access_log').select('document_id,created_at').eq('action','open').order('created_at').then(function(r){(r.data||[]).forEach(function(x){var e=document.querySelector('[data-lg="'+x.document_id+'"]');if(e)e.textContent=D.opened+new Date(x.created_at).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'short',timeStyle:'short'})})})})}
 function upload(){
   var f=document.getElementById('dF').files[0],issuer=v('dI');
   if(!f||issuer.length<2)return msg(T.need);
@@ -1813,8 +1829,8 @@ function autoCheck(list){
   var p=loadReqs().catch(function(){});
   list.forEach(function(d){p=p.then(function(){
     var card=document.querySelector('.vbox[data-id="'+d.id+'"]');if(!card)return;var box=card.querySelector('.ck');
-    return Promise.all([d.file_path?db.storage.from('documents').download(d.file_path):{data:null},
-      d.file_sha256?db.from('documents').select('company_id').eq('file_sha256',d.file_sha256).neq('id',d.id):{data:[]}]).then(function(q){
+    return (d.file_path?logAccess(d,'check'):Promise.resolve()).then(function(){return Promise.all([d.file_path?db.storage.from('documents').download(d.file_path):{data:null},
+      d.file_sha256?db.from('documents').select('company_id').eq('file_sha256',d.file_sha256).neq('id',d.id):{data:[]}])}).then(function(q){
       if(q[0].error)throw q[0].error;var dup=q[1].data||[];
       return (q[0].data?q[0].data.arrayBuffer():Promise.resolve(null)).then(function(buf){
         if(!buf)return [null,undefined];
@@ -1832,7 +1848,7 @@ function queue(){
 function dropFiles(){
   return db.from('documents').select('id,file_path').eq('delete_file',true).not('file_path','is',null).then(function(r){
     if(r.error)throw r.error;
-    return Promise.all(r.data.map(function(d){return db.storage.from('documents').remove([d.file_path]).then(function(x){if(x.error)throw x.error;
+    return Promise.all(r.data.map(function(d){return logAccess(d,'delete').then(function(){return db.storage.from('documents').remove([d.file_path])}).then(function(x){if(x.error)throw x.error;
       return db.rpc('document_file_deleted',{p_id:d.id})}).then(function(x){if(x.error)throw x.error})}))})
     .catch(function(e){console.error('[SolChain db]',e);msg(D.delErr+(e.message||e))})}
 function loadQueue(){
