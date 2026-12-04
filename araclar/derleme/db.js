@@ -122,7 +122,7 @@ const css = `<style>
 .pw .acts input{width:90px}
 .pw .sm{font-size:12px;color:var(--muted)}
 .pw .lnk{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
-.pw .tl{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted)}
+.pw .hist{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted)}
 .pw .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
 @media(max-width:800px){.pw .kp{grid-template-columns:1fr 1fr}}
 .pw .kp div{background:var(--raised);border:1px solid var(--soft);border-radius:8px;padding:8px 10px}
@@ -407,7 +407,7 @@ function wsOrders(){
         var ev=(o.trade_events||[]).sort(function(x,y){return x.id-y.id});
         return '<tr data-o="'+o.id+'"><td><b>'+esc(o.order_no)+'</b><br><button class="lnk sm" type="button" data-h="'+o.id+'">'+W.history+' ('+ev.length+')</button></td><td>'+esc(me?(o.supplier&&o.supplier.name):(o.buyer&&o.buyer.name))+'</td><td>'+esc(o.material)+'</td><td>'+nf(o.quantity,3)+' '+esc(o.unit)+'<br><span class="sm">'+nf(o.unit_price)+' TL</span></td><td>'+esc(o.due_date)+'</td>'+
           '<td><span class="pl '+stCls(o.status)+'">'+esc(W.st[o.status]||o.status)+'</span></td><td><div class="acts">'+a+'</div></td></tr>'+
-          '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="tl">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span> <b data-ck="'+e.id+'"></b> <span data-tx="'+e.id+'">'+txLink(e.tx_signature,e.network)+'</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
+          '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="hist">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span> <b data-ck="'+e.id+'"></b> <span data-tx="'+e.id+'">'+txLink(e.tx_signature,e.network)+'</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
     box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){var t=box.querySelector('[data-hr="'+b.dataset.h+'"]');t.hidden=!t.hidden;
       if(!t.hidden)db.rpc('trade_check',{p_order:b.dataset.h}).then(function(r){if(r.error)return pmsg(r.error.message);r.data.forEach(function(x){var e=t.querySelector('[data-ck="'+x.id+'"]');if(e){e.textContent=x.ok?W.okRec:W.badRec;e.style.color=x.ok?'var(--ok)':'var(--bad)'}})})}});
     anchorMissing(r.data);
