@@ -1,7 +1,8 @@
 // SolChain B2B · Edge Function "notify"
 //   { order: "<uuid>" }             emails the other company about new steps
 //   { member: "a@b.com", role: r }  adds an employee and emails the invitation
-// Emails go through Brevo's API. Secret to set in Supabase: BREVO_API_KEY.
+// Emails go through Brevo's API. Secrets to set in Supabase:
+// BREVO_API_KEY (needs only "Transactional email") and BREVO_SENDER (verified sender address).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const APP = "https://solchain-b2b.vercel.app/uygulama/";
@@ -32,24 +33,23 @@ function page(lines: string[], link: string, tr: string, en: string) {
 <p style="margin:22px 0"><a href="${esc(link)}" style="background:#0d6b6e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block">${tr} / ${en}</a></p></div>`;
 }
 
-async function brevo(path: string, body?: unknown) {
+async function brevo(path: string, body: unknown) {
   const key = Deno.env.get("BREVO_API_KEY");
   if (!key) throw new Error("BREVO_API_KEY is not set");
   const r = await fetch("https://api.brevo.com/v3" + path, {
-    method: body ? "POST" : "GET",
+    method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
+    body: JSON.stringify(body),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("Brevo: " + (d.message ?? r.status));
   return d;
 }
 async function send(to: string[], subject: string, html: string) {
-  const { senders } = await brevo("/senders");
-  const from = (senders ?? []).find((s: { active: boolean }) => s.active);
-  if (!from) throw new Error("no verified sender in Brevo");
+  const from = Deno.env.get("BREVO_SENDER")?.trim();
+  if (!from) throw new Error("BREVO_SENDER is not set");
   for (const email of to) {
-    await brevo("/smtp/email", { sender: { name: "SolChain B2B", email: from.email }, to: [{ email }], subject, htmlContent: html });
+    await brevo("/smtp/email", { sender: { name: "SolChain B2B", email: from }, to: [{ email }], subject, htmlContent: html });
   }
 }
 
