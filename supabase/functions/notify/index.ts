@@ -25,6 +25,8 @@ const STEP: Record<string, { tr: string; en: string; roles: string[] }> = {
   accepted: { tr: "kaliteyi kabul etti", en: "accepted the quality", roles: ["purchasing_manager", "quality"] },
   disputed: { tr: "kaliteye itiraz etti", en: "disputed the quality", roles: ["purchasing_manager", "quality"] },
   cancelled: { tr: "siparişi iptal etti", en: "cancelled the order", roles: ["purchasing_manager", "warehouse"] },
+  paid: { tr: "ödemenizi aldığını kaydetti", en: "recorded your payment", roles: ["purchasing_manager"] },
+  pay_disputed: { tr: "ödeme kaydına itiraz etti", en: "objected to the payment record", roles: ["purchasing_manager"] },
 };
 
 function page(lines: string[], link: string, tr: string, en: string) {

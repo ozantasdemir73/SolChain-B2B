@@ -78,4 +78,29 @@ assert.match(await bad('w',"select invite_supplier('n@x.com')"),/your role/);
 assert.match(await bad('s','select set_member($1,null)',[U.w]),/not found/);assert.match(await bad('b','select set_member($1,null)',[U.b]),/yourself/);
 await as('b',"select set_member($1,'quality')",[U.w]);await as('b','select set_member($1,null)',[U.w]);assert.equal((await as('w','select * from trade_orders')).length,0);
 await db.exec('set role service_role');assert.equal((await db.query('select id from trade_events where notified_at is null')).rows.length,5);await db.query('update trade_events set notified_at=now()');await db.query('select o.order_no,c.name,p.role from trade_orders o,companies c,profiles p');await db.exec('reset role');
+// part 8: payments and the manufacturer's scorecard
+await run('08_buyer_card.sql');await run('08_buyer_card.sql');
+const card=async(u='s')=>(await as(u,'select * from buyer_scorecard($1)',[C[U.b]]))[0];
+const pay=(u,o,k,d)=>as(u,'select trade_step($1,$2,null,current_date-$3::int,null)',[o,k,d]);
+assert.equal((await card()).payments,0,'old orders have no payment term');assert.match(await bad('s',"select trade_step($1,'paid')",[o3]),/not allowed/);
+// delivered `recv` days ago, 30 days to pay
+const mkp=async(no,recv)=>{const o=(await as('b',"select create_trade_order($1,$2,'Panel',10,'ton',5,current_date+5,null,30) i",[C[U.s],no]))[0].i;await step('s',o,'confirmed');await step('s',o,'shipped');await as('b',"select trade_step($1,'received',10,current_date-$2::int,null)",[o,recv]);return o};
+const p1=await mkp('Y1',40),p2=await mkp('Y2',50),p3=await mkp('Y3',35),p4=await mkp('Y4',5);
+let k=await card();assert.deepEqual([k.payments,k.on_time,k.overdue,k.enough_data],[3,0,3,true]);
+await pay('s',p1,'paid',12);await pay('s',p2,'paid',10);await pay('s',p4,'paid',1); // on time, 10 days late, early
+k=await card();assert.deepEqual([k.payments,k.on_time,+k.on_time_pct,k.overdue,+k.avg_late_days],[4,2,50,1,3.8]);
+assert.match(await bad('s',"select trade_step($1,'paid')",[p1]),/not allowed/);assert.match(await bad('b',"select trade_step($1,'paid')",[p3]),/not allowed/);
+assert.match(await bad('s',"select trade_step($1,'pay_disputed')",[p1]),/not allowed/);
+await pay('b',p3,'pay_disputed',0);await pay('b',p2,'pay_disputed',0);k=await card();assert.deepEqual([k.payments,k.on_time,k.overdue,k.pay_disputed],[2,2,0,2]);assert.equal(k.enough_data,false);
+assert.match(await bad('b',"select trade_step($1,'pay_disputed')",[p2]),/not allowed/);
+await pay('s',p2,'paid',21);k=await card();assert.deepEqual([k.payments,k.on_time,k.pay_disputed],[3,3,1]);assert.deepEqual(await card('b'),k);
+const p5=await mkp('Y5',2);assert.match(await bad('b',"select trade_step($1,'pay_disputed')",[p5]),/not allowed/);
+assert.equal((await as('s','select status from trade_orders where id=$1',[p1]))[0].status,'received');assert((await as('s','select * from trade_check($1)',[p2])).every(x=>x.ok));
+assert.match(await bad('q',"select trade_step($1,'pay_disputed')",[p1]),/your role/);
+// documents, and who may look
+assert.deepEqual([k.docs_required,k.docs_ok],[3,0]);
+await own("insert into documents(company_id,doc_type,issuer,requirement_code,status,issued_on) values($1,'tax_certificate','GIB','base_tax','verified',current_date),($1,'sgk_no_debt','SGK','base_sgk','verified',current_date-31)",[C[U.b]]);assert.equal((await card()).docs_ok,1);
+U.n='00000000-0000-0000-0000-00000000000f';await db.query("insert into auth.users values($1,'n@x.com')",[U.n]);await as('n',"select create_company_and_profile('Yeni','supplier','Ad')");
+for(const u of ['n','a'])assert.match(await bad(u,'select * from buyer_scorecard($1)',[C[U.b]]),/not allowed/);
+await as('b',"select invite_supplier('n@x.com')");assert.equal((await card('n')).docs_ok,1,'an invited supplier can look first');
 console.log('ALL SQL TESTS PASSED');

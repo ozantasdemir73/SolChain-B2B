@@ -123,10 +123,10 @@ const css = `<style>
 .pw .sm{font-size:12px;color:var(--muted)}
 .pw .lnk{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
 .pw .hist{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted)}
-.pw .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
-@media(max-width:800px){.pw .kp{grid-template-columns:1fr 1fr}}
-.pw .kp div{background:var(--raised);border:1px solid var(--soft);border-radius:8px;padding:8px 10px}
-.pw .kp span{display:block;font-size:11px;color:var(--muted)}.pw .kp b{font-size:17px}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+@media(max-width:800px){.kp{grid-template-columns:1fr 1fr}}
+.kp div{background:var(--raised);border:1px solid var(--soft);border-radius:8px;padding:8px 10px}
+.kp span{display:block;font-size:11px;color:var(--muted)}.kp b{font-size:17px}
 .pw .msg{display:none;margin:8px 0;padding:8px 10px;border-radius:6px;font-size:13px}.pw .msg.err{display:block;background:var(--bad-soft);color:var(--bad)}.pw .msg.ok{display:block;background:var(--ok-soft);color:var(--ok)}
 .dbdemo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:140;background:var(--accent);color:#fff;border:0;border-radius:99px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .dbm .vbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;background:var(--raised)}
@@ -338,7 +338,10 @@ var W={
  en:{title:'Pilot workspace',lead:'Only your real data. The demo with sample suppliers is kept apart.',demo:'Open demo',back:'Back to pilot workspace',demoChip:'Demo · sample data — back to pilot workspace',acct:'Account',
   newOrder:'New order',supplier:'Supplier',buyer:'Buyer',orderNo:'Order no.',material:'Material',qty:'Quantity',unit:'Unit',price:'Unit price (TRY)',due:'Promised delivery',note:'Note',create:'Create order',
   noLinked:'Connect a supplier first: Account → My suppliers.',orders:'Orders',noOrders:'No orders yet.',created:'Order created and sent to the supplier.',
-  st:{created:'Created',sent:'Waiting for supplier',confirmed:'Confirmed',rejected:'Rejected',shipped:'Shipped',received:'Received',accepted:'Accepted',disputed:'Disputed',cancelled:'Cancelled'},
+  st:{created:'Created',sent:'Waiting for supplier',confirmed:'Confirmed',rejected:'Rejected',shipped:'Shipped',received:'Received',accepted:'Accepted',disputed:'Disputed',cancelled:'Cancelled',paid:'Payment received',pay_disputed:'Payment record disputed'},
+  payDays:'Payment term (days)',term:function(n){return 'payment in '+n+' days'},payDue:'Payment due: ',payLate:'Payment overdue: ',payOk:'Paid: ',payObj:'Payment record disputed',paidB:'Payment received',payDis:'Object to payment record',
+  myBuyer:'Our scorecard',myBuyerSub:'This is what your suppliers see about you.',buyerCards:'Manufacturer scorecards',buyerCardsSub:'Are their company documents verified, and do they pay on time? With fewer than 3 payments the score is not shown.',
+  cDocs:'Company documents',cPay:'Paid on time',cLate:'Avg. delay',cOver:'Overdue',cObj:'Quality objections',cPObj:function(n){return n+' payment record(s) disputed'},days:' days',noBuy:'No connected manufacturers yet.',
   confirm:'Confirm',reject:'Reject',ship:'Mark shipped',receive:'Record receipt',recvQty:'Received',recvDate:'Date',accept:'Accept quality',dispute:'Dispute',cancel:'Cancel',history:'History',saved:'Step recorded.',
   cards:'Supplier scorecards',myCard:'My scorecard',cardsSub:'Calculated only from real orders on SolChain, across all buyers. With fewer than 3 deliveries the score is not shown.',
   otif:'On time & in full',quality:'Quality acceptance',confH:'Avg. confirmation',docs:'Required documents',dels:'Deliveries',notEnough:'Not enough data yet',h:' h',noSup:'No connected suppliers yet.',
@@ -346,7 +349,10 @@ var W={
  tr:{title:'Pilot alanı',lead:'Yalnızca gerçek verileriniz. Örnek tedarikçili demo ayrı tutulur.',demo:'Demoyu aç',back:'Pilot alanına dön',demoChip:'Demo · örnek veri — Pilot alanına dön',acct:'Hesap',
   newOrder:'Yeni sipariş',supplier:'Tedarikçi',buyer:'Alıcı',orderNo:'Sipariş no.',material:'Malzeme',qty:'Miktar',unit:'Birim',price:'Birim fiyat (TL)',due:'Söz verilen teslim',note:'Not',create:'Siparişi oluştur',
   noLinked:'Önce bir tedarikçi bağlayın: Hesap → Tedarikçilerim.',orders:'Siparişler',noOrders:'Henüz sipariş yok.',created:'Sipariş oluşturuldu ve tedarikçiye gönderildi.',
-  st:{created:'Oluşturuldu',sent:'Tedarikçi onayı bekleniyor',confirmed:'Onaylandı',rejected:'Reddedildi',shipped:'Sevk edildi',received:'Teslim alındı',accepted:'Kabul edildi',disputed:'İtiraz edildi',cancelled:'İptal edildi'},
+  st:{created:'Oluşturuldu',sent:'Tedarikçi onayı bekleniyor',confirmed:'Onaylandı',rejected:'Reddedildi',shipped:'Sevk edildi',received:'Teslim alındı',accepted:'Kabul edildi',disputed:'İtiraz edildi',cancelled:'İptal edildi',paid:'Ödeme alındı',pay_disputed:'Ödeme kaydına itiraz edildi'},
+  payDays:'Ödeme vadesi (gün)',term:function(n){return n+' gün vade'},payDue:'Son ödeme: ',payLate:'Ödeme gecikti: ',payOk:'Ödendi: ',payObj:'Ödeme kaydı itirazlı',paidB:'Ödeme alındı',payDis:'Ödeme kaydına itiraz et',
+  myBuyer:'Firmamızın karnesi',myBuyerSub:'Tedarikçileriniz sizi böyle görür.',buyerCards:'Üretici karneleri',buyerCardsSub:'Firma belgeleri doğrulanmış mı, ödemesini zamanında yapıyor mu? 3’ten az ödemede puan gösterilmez.',
+  cDocs:'Firma belgeleri',cPay:'Zamanında ödeme',cLate:'Ort. gecikme',cOver:'Vadesi geçen',cObj:'Kalite itirazı',cPObj:function(n){return n+' ödeme kaydı itirazlı'},days:' gün',noBuy:'Henüz bağlı üretici yok.',
   confirm:'Onayla',reject:'Reddet',ship:'Sevk edildi',receive:'Teslim alındı',recvQty:'Gelen',recvDate:'Tarih',accept:'Kaliteyi kabul et',dispute:'İtiraz et',cancel:'İptal et',history:'Geçmiş',saved:'Adım kaydedildi.',
   cards:'Tedarikçi karneleri',myCard:'Karnem',cardsSub:'Yalnızca SolChain’deki gerçek siparişlerden, tüm alıcılar üzerinden hesaplanır. 3’ten az teslimatta puan gösterilmez.',
   otif:'Zamanında ve tam',quality:'Kalite kabulü',confH:'Ort. onay süresi',docs:'Zorunlu belgeler',dels:'Teslimat',notEnough:'Henüz yeterli veri yok',h:' sa',noSup:'Henüz bağlı tedarikçi yok.',
@@ -369,7 +375,8 @@ function showWs(){
     (buyer?'':'<section class="card" id="pwTodo" hidden></section>')+
     (buyer&&can('created')?'<section class="card"><h2>'+W.newOrder+'</h2><div id="pwNew" class="sm">…</div></section>':'')+
     '<section class="card"><h2>'+W.orders+'</h2><div id="pwOrders" class="sm">…</div></section>'+
-    '<section class="card"><h2>'+(buyer?W.cards:W.myCard)+'</h2><p class="sm" style="margin:0 0 6px">'+W.cardsSub+'</p><div id="pwCards" class="sm">…</div></section></main>';
+    '<section class="card"><h2>'+(buyer?W.cards:W.myCard)+'</h2><p class="sm" style="margin:0 0 6px">'+W.cardsSub+'</p><div id="pwCards" class="sm">…</div></section>'+
+    '<section class="card"><h2>'+(buyer?W.myBuyer:W.buyerCards)+'</h2><p class="sm" style="margin:0 0 6px">'+(buyer?W.myBuyerSub:W.buyerCardsSub)+'</p><div id="pwBC" class="sm">…</div></section></main>';
   document.getElementById('pwDocs').onclick=docs;
   document.getElementById('pwComp').onclick=function(){compliance(company.id,company.name,true)};
   if(buyer)document.getElementById('pwSup').onclick=suppliersWin;else document.getElementById('pwBuy').onclick=buyers;
@@ -378,7 +385,7 @@ function showWs(){
   document.getElementById('pwDemo').onclick=function(){try{localStorage.setItem('scDemo','1')}catch(e){}demoChip()};
   refreshWs()}
 /* same rules as role_may() in the database */
-function can(k){var r=prof&&prof.role;return r==='admin'||(/^(created|cancelled|confirmed|rejected)$/.test(k)?r==='purchasing_manager':/^(shipped|received)$/.test(k)?r==='purchasing_manager'||r==='warehouse':r==='quality')}
+function can(k){var r=prof&&prof.role;return r==='admin'||(/^(created|cancelled|confirmed|rejected|paid|pay_disputed)$/.test(k)?r==='purchasing_manager':/^(shipped|received)$/.test(k)?r==='purchasing_manager'||r==='warehouse':r==='quality')}
 function notify(id){db.functions.invoke('notify',{body:{order:id}}).then(fnRes).then(function(d){if(d.error)throw new Error(d.error)}).catch(function(e){console.warn('[SolChain] notify',e.message||e)})}
 function todo(){
   var box=document.getElementById('pwTodo');if(!box)return;box.hidden=false;
@@ -426,11 +433,12 @@ function newForm(){
     '<div><label for="pU">'+W.unit+'</label><input id="pU" value="ton" maxlength="16"></div>'+
     '<div><label for="pP">'+W.price+'</label><input id="pP" type="number" min="0" step="0.01" required></div>'+
     '<div><label for="pD">'+W.due+'</label><input id="pD" type="date" value="'+due+'" required></div>'+
-    '<div style="grid-column:span 3"><label for="pT">'+W.note+'</label><input id="pT" maxlength="300"></div>'+
+    '<div><label for="pV">'+W.payDays+'</label><input id="pV" type="number" min="0" max="365" step="1" value="30" required></div>'+
+    '<div style="grid-column:span 2"><label for="pT">'+W.note+'</label><input id="pT" maxlength="300"></div>'+
     '<div style="align-self:end"><button class="btn br" type="submit" style="width:100%">'+W.create+'</button></div></div></form>';
   db.from('trade_orders').select('id',{count:'exact',head:true}).eq('buyer_company_id',company.id).then(function(r){var n=(r.count||0)+1;var e=document.getElementById('pN');if(e&&!e.value)e.value='P-'+String(new Date().getFullYear()).slice(2)+'-'+String(n).padStart(3,'0')});
   document.getElementById('pwF').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;
-    db.rpc('create_trade_order',{p_supplier:v('pS'),p_order_no:v('pN'),p_material:v('pM'),p_qty:+v('pQ'),p_unit:v('pU'),p_price:+v('pP'),p_due:v('pD'),p_note:v('pT')||null}).then(function(r){
+    db.rpc('create_trade_order',{p_supplier:v('pS'),p_order_no:v('pN'),p_material:v('pM'),p_qty:+v('pQ'),p_unit:v('pU'),p_price:+v('pP'),p_due:v('pD'),p_note:v('pT')||null,p_pay_days:+v('pV')}).then(function(r){
       b.disabled=false;if(r.error)return pmsg(r.error.message);pmsg(W.created,true);notify(r.data);e.target.reset();document.getElementById('pN').value='';refreshWs()})}}
 function txLink(sig,net){return sig&&net==='devnet'?'<a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/'+esc(sig)+'?cluster=devnet">'+W.onChain+'</a>':''}
 var ANCH={};
@@ -455,18 +463,31 @@ function wsOrders(){
         if(me&&o.status==='shipped')a='<input class="rq" type="number" step="any" min="0" value="'+o.quantity+'" title="'+W.recvQty+'"><input class="rd" type="date" value="'+today+'" max="'+today+'" style="width:140px" title="'+W.recvDate+'"><button class="btn br" data-k="received">'+W.receive+'</button>';
         if(me&&o.status==='received')a='<button class="btn br" data-k="accepted">'+W.accept+'</button><button class="btn bad" data-k="disputed">'+W.dispute+'</button>';
         if(me&&(o.status==='sent'||o.status==='confirmed'))a+='<button class="btn" data-k="cancelled">'+W.cancel+'</button>';
-        var ev=(o.trade_events||[]).sort(function(x,y){return x.id-y.id});
-        return '<tr data-o="'+o.id+'"><td><b>'+esc(o.order_no)+'</b><br><button class="lnk sm" type="button" data-h="'+o.id+'">'+W.history+' ('+ev.length+')</button></td><td>'+esc(me?(o.supplier&&o.supplier.name):(o.buyer&&o.buyer.name))+'</td><td>'+esc(o.material)+'</td><td>'+nf(o.quantity,3)+' '+esc(o.unit)+'<br><span class="sm">'+nf(o.unit_price)+' TL</span></td><td>'+esc(o.due_date)+'</td>'+
-          '<td><span class="pl '+stCls(o.status)+'">'+esc(W.st[o.status]||o.status)+'</span></td><td><div class="acts">'+a+'</div></td></tr>'+
+        var ev=(o.trade_events||[]).sort(function(x,y){return x.id-y.id}),rc=ev.filter(function(e){return e.kind==='received'})[0],py=ev.filter(function(e){return /^(paid|pay_disputed)$/.test(e.kind)}).pop(),ps='';
+        if(rc&&o.payment_days!=null){var dd=new Date(rc.event_date+'T00:00:00Z');dd.setUTCDate(dd.getUTCDate()+o.payment_days);dd=dd.toISOString().slice(0,10);var lt=today>dd;
+          ps=py&&py.kind==='paid'?'<span class="pl good">'+W.payOk+esc(py.event_date)+'</span>':py?'<span class="pl wait">'+W.payObj+'</span>':o.status==='disputed'?'':'<span class="pl '+(lt?'badp':'')+'">'+(lt?W.payLate:W.payDue)+dd+'</span>';
+          if(!me&&!(py&&py.kind==='paid'))a+='<input class="rd" type="date" value="'+today+'" max="'+today+'" style="width:140px" title="'+W.recvDate+'"><button class="btn br" data-k="paid">'+W.paidB+'</button>';
+          if(me&&(py?py.kind==='paid':lt))a+='<button class="btn" data-k="pay_disputed">'+W.payDis+'</button>'}
+        return '<tr data-o="'+o.id+'"><td><b>'+esc(o.order_no)+'</b><br><button class="lnk sm" type="button" data-h="'+o.id+'">'+W.history+' ('+ev.length+')</button></td><td>'+esc(me?(o.supplier&&o.supplier.name):(o.buyer&&o.buyer.name))+'</td><td>'+esc(o.material)+'</td><td>'+nf(o.quantity,3)+' '+esc(o.unit)+'<br><span class="sm">'+nf(o.unit_price)+' TL'+(o.payment_days!=null?' · '+W.term(o.payment_days):'')+'</span></td><td>'+esc(o.due_date)+'</td>'+
+          '<td><span class="pl '+stCls(o.status)+'">'+esc(W.st[o.status]||o.status)+'</span>'+(ps?'<br>'+ps:'')+'</td><td><div class="acts">'+a+'</div></td></tr>'+
           '<tr data-hr="'+o.id+'" hidden><td colspan="7"><ol class="hist">'+ev.map(function(e){return '<li><b>'+esc(W.st[e.kind]||e.kind)+'</b> · '+esc(e.event_date)+(e.qty!=null&&e.kind==='received'?' · '+nf(e.qty,3)+' '+esc(o.unit):'')+(e.note?' · '+esc(e.note):'')+'<br><span title="'+W.hashT+'">'+esc(e.record_hash.slice(0,32))+'…</span> <b data-ck="'+e.id+'"></b> <span data-tx="'+e.id+'">'+txLink(e.tx_signature,e.network)+'</span></li>'}).join('')+'</ol></td></tr>'}).join('')+'</tbody></table>';
     box.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){var t=box.querySelector('[data-hr="'+b.dataset.h+'"]');t.hidden=!t.hidden;
       if(!t.hidden)db.rpc('trade_check',{p_order:b.dataset.h}).then(function(r){if(r.error)return pmsg(r.error.message);r.data.forEach(function(x){var e=t.querySelector('[data-ck="'+x.id+'"]');if(e){e.textContent=x.ok?W.okRec:W.badRec;e.style.color=x.ok?'var(--ok)':'var(--bad)'}})})}});
     anchorMissing(r.data);
-    box.querySelectorAll('[data-k]').forEach(function(b){if(can(b.dataset.k))return;if(b.dataset.k==='received')b.parentNode.querySelectorAll('input').forEach(function(i){i.remove()});b.remove()});
+    box.querySelectorAll('[data-k]').forEach(function(b){if(can(b.dataset.k))return;if(/^(received|paid)$/.test(b.dataset.k))b.parentNode.querySelectorAll('input').forEach(function(i){i.remove()});b.remove()});
     box.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){var tr=b.closest('tr'),q=tr.querySelector('.rq'),d=tr.querySelector('.rd');b.disabled=true;
       db.rpc('trade_step',{p_order:tr.dataset.o,p_kind:b.dataset.k,p_qty:q?+q.value:null,p_date:d?d.value:null,p_note:null}).then(function(r){
         if(r.error){b.disabled=false;return pmsg(r.error.message)}pmsg(W.saved,true);notify(tr.dataset.o);wsOrders();cards()})}})})}
+function buyerCard(id,name){return db.rpc('buyer_scorecard',{p_buyer:id}).then(function(r){var c=r.data&&r.data[0];if(r.error||!c)return '<p>'+esc(name)+': '+esc(r.error?r.error.message:'–')+'</p>';var en=c.enough_data;
+  function k(t,b,x){return '<div><span>'+t+'</span><b>'+b+'</b>'+(x?'<span>'+x+'</span>':'')+'</div>'}
+  return '<div style="margin-bottom:14px"><b>'+esc(name)+'</b> '+(c.docs_required&&c.docs_ok===c.docs_required?'<span class="pl good">✓ '+D.st.verified+'</span> ':'')+(en?'':'<span class="pl wait">'+W.notEnough+'</span>')+'<div class="kp">'+
+    k(W.cDocs,c.docs_ok+'/'+c.docs_required)+k(W.cPay,en?nf(c.on_time_pct,1)+'%':'–',c.on_time+'/'+c.payments)+k(W.cLate,en?nf(c.avg_late_days,1)+W.days:'–')+k(W.cOver,c.overdue,c.pay_disputed?W.cPObj(c.pay_disputed):'')+k(W.cObj,c.quality_disputed+'/'+c.quality_decided)+'</div></div>'})}
+function buyerCards(){
+  var lp=company.kind!=='supplier'?Promise.resolve({data:[{buyer_company_id:company.id,buyer:company}]}):db.from('supplier_links').select('buyer_company_id,buyer:companies!supplier_links_buyer_company_id_fkey(name)').eq('supplier_company_id',company.id).eq('status','active');
+  lp.then(function(r){if(r.error)throw r.error;return Promise.all(r.data.map(function(x){return buyerCard(x.buyer_company_id,x.buyer&&x.buyer.name||'–')}))}).then(function(h){
+    var box=document.getElementById('pwBC');if(!box)return;box.className=h.length?'':'sm';box.innerHTML=h.join('')||W.noBuy}).catch(function(e){var box=document.getElementById('pwBC');if(box)box.textContent=e.message||e})}
 function cards(){
+  buyerCards();
   var box=document.getElementById('pwCards');if(!box)return;var buyer=company.kind!=='supplier';
   var list=buyer?LINKS.map(function(x){return {id:x.supplier_company_id,name:x.supplier&&x.supplier.name}}):[{id:company.id,name:company.name}];
   if(!list.length){box.textContent=W.noSup;return}
@@ -525,11 +546,12 @@ function buyers(){
   shell('<h2>'+D.buyers+'</h2><p>'+D.buyersSub+'</p><div id="dbBL" class="sm">…</div><div class="row"><button class="btn" type="button" id="dbBk">'+D.back+'</button></div>');
   wide();document.getElementById('dbBk').onclick=open;loadBuyers()}
 function loadBuyers(){
-  db.from('supplier_links').select('id,status,invited_email,created_at,buyer:companies!supplier_links_buyer_company_id_fkey(name)').neq('status','ended').order('created_at',{ascending:false}).then(function(r){
+  db.from('supplier_links').select('id,status,invited_email,created_at,buyer_company_id,buyer:companies!supplier_links_buyer_company_id_fkey(name)').neq('status','ended').order('created_at',{ascending:false}).then(function(r){
     var box=document.getElementById('dbBL');if(!box)return;if(r.error){box.textContent=r.error.message;return}
     if(!r.data.length){box.textContent=D.noBuyers;return}
     box.className='';box.innerHTML='<table><tbody>'+r.data.map(function(x){return '<tr><td><b>'+esc(x.buyer&&x.buyer.name||'–')+'</b><br><span class="sm">'+esc(x.invited_email)+'</span></td><td><span class="pl '+(x.status==='active'?'verified':'pending')+'">'+esc(D.lst[x.status])+'</span></td><td style="text-align:right;white-space:nowrap">'+
-      (x.status==='invited'?'<button class="btn br" type="button" data-acc="'+x.id+'">'+D.accept+'</button> ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'}).join('')+'</tbody></table>';
+      (x.status==='invited'?'<button class="btn br" type="button" data-acc="'+x.id+'">'+D.accept+'</button> ':'')+'<button class="lnk" type="button" data-end="'+x.id+'">'+D.end+'</button></td></tr>'+(x.status==='invited'?'<tr><td colspan="3" data-bc="'+x.buyer_company_id+'" data-bn="'+esc(x.buyer&&x.buyer.name||'–')+'"></td></tr>':'')}).join('')+'</tbody></table>';
+    box.querySelectorAll('[data-bc]').forEach(function(t){buyerCard(t.dataset.bc,t.dataset.bn).then(function(h){t.innerHTML=h})});
     box.querySelectorAll('[data-acc]').forEach(function(b){b.onclick=function(){b.disabled=true;db.rpc('accept_invite',{p_link:b.dataset.acc}).then(function(r){if(r.error){b.disabled=false;return msg(r.error.message)}loadBuyers()})}});
     box.querySelectorAll('[data-end]').forEach(function(b){b.onclick=function(){db.rpc('end_link',{p_link:b.dataset.end}).then(function(r){if(r.error)return msg(r.error.message);loadBuyers()})}})})}
 
