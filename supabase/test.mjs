@@ -58,4 +58,24 @@ assert.equal((await as('a','delete from storage.objects returning name')).length
 assert.equal((await own('select file_path from documents where id=$1',[doc]))[0].file_path,null);
 // the server function's role
 await db.exec('set role service_role');await db.query('select id,kind,record_hash from trade_events');await db.query("update trade_events set tx_signature='x',network='devnet' where id=$1",[ids[0]]);let m='';try{await db.query('update trade_events set qty=1')}catch(e){m=e.message}assert.match(m,/permission denied/);await db.exec('reset role');
+// part 7: employees, roles, notifications
+await run('07_team_notifications.sql');await run('07_team_notifications.sql');
+U.w='00000000-0000-0000-0000-00000000000d';U.q='00000000-0000-0000-0000-00000000000e';for(const k of ['w','q'])await db.query('insert into auth.users values($1,$2)',[U[k],k+'@x.com']);
+assert((await own('select notified_at from trade_events')).every(x=>x.notified_at));
+assert.match(await bad('b',"update profiles set role='quality'"),/permission denied/);
+await as('b',"select invite_member(' W@x.com ','warehouse')");await as('b',"select invite_member('q@x.com','warehouse')");await as('b',"select invite_member('q@x.com','quality')");
+assert.deepEqual(await as('w','select * from pending_member_invite()'),[{company:'Alici',role:'warehouse'}]);assert.equal((await as('s','select * from pending_member_invite()')).length,0);
+assert.equal((await as('b','select * from member_invites')).length,2);assert.equal((await as('s','select * from member_invites')).length,0);
+for(const k of ['w','q'])await as(k,"select accept_member_invite('Yeni Kisi')");assert.match(await bad('w',"select accept_member_invite('X')"),/already belong/);
+assert.match(await bad('w',"select invite_member('z@x.com','admin')"),/only company admins/);assert.match(await bad('w','select set_member($1,null)',[U.b]),/only company admins/);
+assert.equal((await as('w',"update companies set sector='metal' returning id")).length,0);assert.equal((await as('b',"update companies set sector='metal' returning id")).length,1);
+assert.match(await bad('b',"update companies set kind='supplier'"),/permission denied/);
+const o3=await mk('P3');assert.match(await bad('w',"select trade_step($1,'cancelled',null,null,null)",[o3]),/your role/);
+await step('s',o3,'confirmed');await step('s',o3,'shipped');assert.match(await bad('q',"select trade_step($1,'received',5,null,null)",[o3]),/your role/);
+await step('w',o3,'received',10);assert.match(await bad('w',"select trade_step($1,'accepted',null,null,null)",[o3]),/your role/);await step('q',o3,'accepted');
+assert((await as('w','select * from trade_check($1)',[o3])).every(x=>x.ok));
+assert.match(await bad('w',"select invite_supplier('n@x.com')"),/your role/);
+assert.match(await bad('s','select set_member($1,null)',[U.w]),/not found/);assert.match(await bad('b','select set_member($1,null)',[U.b]),/yourself/);
+await as('b',"select set_member($1,'quality')",[U.w]);await as('b','select set_member($1,null)',[U.w]);assert.equal((await as('w','select * from trade_orders')).length,0);
+await db.exec('set role service_role');assert.equal((await db.query('select id from trade_events where notified_at is null')).rows.length,5);await db.query('update trade_events set notified_at=now()');await db.query('select o.order_no,c.name,p.role from trade_orders o,companies c,profiles p');await db.exec('reset role');
 console.log('ALL SQL TESTS PASSED');
